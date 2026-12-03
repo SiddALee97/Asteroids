@@ -5,6 +5,7 @@ from constants import FORCE_FALLOFF_FLOOR
 
 class HitOutcome(Enum):
     NOTHING = auto()    # hit doesn't register
+    BLOCKED = auto()    # hit was blocked by shield or immunity
     CHIPPED = auto()    # main cannon did a little damage
     SHRUNK = auto()     # laser reduced the asteroid
     DESTROYED = auto()  # object removed (with or without fragmentation)

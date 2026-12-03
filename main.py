@@ -22,7 +22,7 @@ from upgrades_shop import buy                      # ToDo: unused?
 from states import GameState
 from speech import Bubble
 from sequence import Sequence, Beat
-from tutorial import STEPS, trigger
+from tutorial import STEPS, trigger, pending
 from hints import HintManager
 
 #-------- game objects --------
@@ -36,6 +36,7 @@ from explosion import Explosion
 from pickups import Pickup
 from upgrades import Upgrade
 from score import ScoreKeeper
+from cluster import Cluster
 
 #---------- UI --------------
 from button import Button
@@ -54,13 +55,13 @@ from upgrades_shop import affordable_slots
 
 
 def resolve_hit(source, target):
-    # Connects anu hit source to any target
+    # Connects any hit source to any target
     # source builds the Hit, target decides the result, source records it
     hit = source.make_hit()
     result = target.take_hit(hit)
     if result.outcome == HitOutcome.NOTHING:
         return result
-    source.register_hit(target)
+    source.register_hit(target, result)
     source.already_hit.update(result.spawned)
     # deleted upgrade check to handle it in asteroids.py
     return result
@@ -77,7 +78,7 @@ def main():
 
     #================== SETUP ==============
  
-    pygame.mixer.pre_init(44100, -16, 2, 128)
+    pygame.mixer.pre_init(44100, -16, 2, 256)
     pygame.init()
     
     font = pygame.font.Font("assets/fonts/future_earth.ttf", 36)
@@ -86,6 +87,7 @@ def main():
     
     #---------- creating sprite groups ----------
     
+    clusters = pygame.sprite.Group()
     pickups = pygame.sprite.Group()
     shockwaves = pygame.sprite.Group()
     shots = pygame.sprite.Group()
@@ -97,6 +99,7 @@ def main():
 
     # specifying containers the class belongs to which adds any new objects too the assigned groups
 
+    Cluster.containers = (clusters, updatable, drawable)
     Pickup.containers = (pickups, drawable, updatable)
     Shockwave.containers = (shockwaves, updatable, drawable)
     Shot.containers = (shots, updatable, drawable)
@@ -124,7 +127,7 @@ def main():
     
 
     def clear_map():
-        for group in (updatable, drawable, cargo_drones, upgrades, asteroids, shots, shockwaves,):
+        for group in (updatable, drawable, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters):
             group.empty()
         # every new game and every return to the menu starts from the normal
         world.reset_base()
@@ -133,17 +136,16 @@ def main():
         harry_panel.reset()
         barry_panel.reset()
         hints.reset()
-        
+        pending.clear()
 
     def new_game():
         clear_map()
         return AsteroidField(), Player(world.width / 2, world.height / 2, PLAYER_RADIUS), ScoreKeeper()
 
-    def fire(key):
-        nonlocal game_state
-        if game_state is GameState.PLAYING and trigger(sequence, key, player):
-            game_state = GameState.TUTORIAL
-            open_panel_for(sequence.current.speaker)
+    def event_triggered(name):
+        # single place for event handling
+        hints.on_event(name)                    # hints listen for events and show hints
+        trigger(sequence, name, player)         # tutorial sequence listens for events and advances if the event is relevant
 
     # asteroid field runs on the menu for background
     field = AsteroidField()
@@ -158,7 +160,6 @@ def main():
     window_size = (SCREEN_WIDTH, SCREEN_HEIGHT)
     player = None
     dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-    dim_alpha = 0.0
 
     #===================== LOAD AUDIO ==================================
     #                  (after mixer init)
@@ -222,6 +223,25 @@ def main():
                 # specifying sprites
     CargoDrone.sprites = cargo_sprites
 
+    #---------- cluster sprites (one sprite per health value 5=healthy) -------------------
+    cluster_sprites = {}
+    for h in (5, 4, 3, 2, 1):
+        if h == 5 or h == 4:
+            n = 1
+        elif h == 3 or h == 2:
+            n = 2
+        else:
+            n = 3
+        try:
+            cluster_sprites[h] = load_sprite(f"assets/sprites/cluster_{n}.png")
+        except FileNotFoundError:
+            # fallback if file is missing
+            cluster_sprites[h] = pygame.Surface((64, 64), pygame.SRCALPHA)
+            fallback_color = "cyan" if h == 3 else ("yellow" if h == 2 else "orange")
+            pygame.draw.ellipse(cluster_sprites[h], fallback_color, (0, 0, 100, 100))
+                # specifying sprites
+    Cluster.sprites = cluster_sprites
+
     #--------- asteroids: list of variants per tier, random selected on spawn ---------------
     Asteroid.sprites = {
         0: [load_sprite("assets/sprites/asteroid_small_1.png"), load_sprite("assets/sprites/asteroid_small_2.png")],
@@ -259,7 +279,9 @@ def main():
     game_state = GameState.TITLE
     settings_return = GameState.MENU
     # drone initial timer
-    drone_spawn_timer = 5.0
+    drone_spawn_timer = DRONE_SPAWN_COOLDOWN
+    # cluster initial timer
+    cluster_spawn_timer = CLUSTER_SPAWN_COOLDOWN
 
     #======================= MENU UI ================================
     #                 (on block per screen)
@@ -308,6 +330,8 @@ def main():
                     player.try_dash()
                 if game_state == GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     player.press_mod()
+                    if player.levels["ABILITY"] > 0:
+                        event_triggered("dash_preview")
 
                 if game_state is GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN:
                     hints.mouse_clicked(event.button)
@@ -322,10 +346,12 @@ def main():
 
                 #----- in-game panel clicks (shop buttons, slots, AUTO toggle) -------
                 if game_state == GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    harry_panel.handle_click(event.pos, player)
-                    barry_panel.handle_click(event.pos, player)
+                    bought = harry_panel.handle_click(event.pos, player) or barry_panel.handle_click(event.pos, player)
+                    if bought:
+                        event_triggered(f"bought:{bought}")
+                        sequence.notify(bought)
 
-                #----- per-state button clicks -------
+                #----- per-state mouse button clicks -------
                 if game_state == GameState.MENU:
                     if play_button.is_clicked(event):
                         # audio
@@ -335,7 +361,7 @@ def main():
                         # reset timer and change game state
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
-                        fire("game_start")
+                        # ToDo event_triggered("game_start")             # annotating for now so that it doesnt play every time while testing 
                         break
                     elif quit_button.is_clicked(event):
                         pygame.quit()
@@ -388,6 +414,7 @@ def main():
                     if sequence.waiting:
                         bought = harry_panel.handle_click(event.pos, player) or barry_panel.handle_click(event.pos, player)
                         if bought:
+                            event_triggered(f"bought:{bought}")
                             sequence.notify(bought)
                     else:
                         sequence.advance()
@@ -437,8 +464,6 @@ def main():
 
 
                     if game_state == GameState.TUTORIAL:
-                        if event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                            sequence.advance()
                         if event.key == pygame.K_ESCAPE:
                             sequence.skip()
    
@@ -446,10 +471,10 @@ def main():
                         hints.key_pressed(event.key)
                         if event.key == pygame.K_1:
                             harry_panel.toggle()
-                            fire("harry_panel")
+                            event_triggered("harry_panel")
                         elif event.key == pygame.K_2:
                             barry_panel.toggle()
-                            fire("barry_panel")
+                            event_triggered("barry_panel")
                         elif event.key == pygame.K_TAB:
                             harry_panel.close_panel()
                             barry_panel.close_panel()
@@ -551,6 +576,7 @@ def main():
                     field.spawn_timer = 0
 
                 updatable.update(dt)
+                field.update(dt, player)
                 player.dash_graze(asteroids)
                 player.update_dash_preview(asteroids)
                 update_hud(dt, player)                      # spring sway and shake targets
@@ -564,27 +590,51 @@ def main():
 
                 # ---- updates check for fire on tutorials ----
                 if harry_panel.auto_bought or barry_panel.auto_bought:
-                    fire("auto_buy")
+                    event_triggered("auto_buy")
 
                 if player.overheated and player.heat <= 0.9:
-                    fire("cannon_heat")
+                    event_triggered("cannon_heat")
 
                 if player.dash_state is DashState.COOLDOWN:
-                    fire("first_dash")
+                    event_triggered("first_dash")
+
+                for panel in (harry_panel, barry_panel):
+                    for key in panel.purchases:
+                        event_triggered(f"bought:{key}")
+                    panel.purchases.clear()
 
                 #---- checks for hints ----
                 for hint in sequence.released_hints:
                     hints.show(hint)
                 
+                #---- updates check for pending ----
+                if pending and not sequence.active:
+                    key = pending.pop(0)
+                    sequence.start(STEPS[key], player)
+                    if sequence.active:
+                        game_state = GameState.TUTORIAL
+
                 # ---- cargo drone spawning (max one at a time) ----
-                drone_spawn_timer -= dt
+                if len(cargo_drones) < 1:
+                    drone_spawn_timer -= dt
                 if drone_spawn_timer <= 0:
                     # random spawn and capped number
                     if len(cargo_drones) < 1:
                         spawn_x = random.choice([0, world.width])
                         spawn_y = random.uniform(0, world.height)
-                        CargoDrone(spawn_x, spawn_y, radius = 25,)     # ToDo: use a DRONE_RADIUS constant
+                        CargoDrone(spawn_x, spawn_y, radius = DRONE_RADIUS,)     
                     drone_spawn_timer = DRONE_SPAWN_COOLDOWN
+
+                # ---- cluster spawning (max one at a time) ----
+                if len(clusters) < 1:
+                    cluster_spawn_timer -= dt
+                if cluster_spawn_timer <= 0:
+                    # random spawn and capped number
+                    if len(clusters) < 1:
+                        spawn_x = random.choice([0, world.width])
+                        spawn_y = random.uniform(0, world.height)
+                        Cluster(spawn_x, spawn_y, radius = CLUSTER_RADIUS,)
+                    cluster_spawn_timer = CLUSTER_SPAWN_COOLDOWN     
 
                 # ---- shots vs drones ----
                 for drone in cargo_drones:
@@ -594,7 +644,16 @@ def main():
                             result = resolve_hit(shot, drone)
                             score_keeper.add_points(result.points)
                             break
-                            
+
+                # ---- shots vs clusters ----
+                for cluster in clusters:
+                    for shot in shots:
+                        if shot.can_hit(cluster) and shot.collides_with(cluster):
+                            log_event("cluster_hit")
+                            result = resolve_hit(shot, cluster)
+                            score_keeper.add_points(result.points)
+                            break
+
                 # ---- asteroids vs player ----
                 # seperate() runs first so the ship never overlaps a rock, even in god mode
                 for obj in asteroids:
@@ -602,7 +661,7 @@ def main():
                         continue
                     touched = player.separate(obj)
                     if touched and not debug.god_mode:   
-                        fire("first_hit")           
+                        event_triggered("first_hit")           
                         result = resolve_hit(obj, player)
                         if result.outcome is HitOutcome.NOTHING:        # still invulnerable
                             continue        
@@ -638,9 +697,9 @@ def main():
                         audio.play(f"scrap_{random.randint(1, 11)}")
                         pickup.apply_to_player(player)
                         if pickup.kind == "SCRAP":
-                            fire("first_scrap")
+                            event_triggered("first_scrap")
                         if pickup.kind == "SALVAGE":
-                            fire("first_salvage")
+                            event_triggered("first_salvage")
                         hud_comms.alert(f"+{pickup.amount} {pickup.kind}")
                         pickup.kill()
                         break
@@ -655,7 +714,7 @@ def main():
                             result = resolve_hit(shot, obj)
                             score_keeper.add_points(result.points)
                             if shot.kind is HitKind.LASER:
-                                fire("laser")
+                                event_triggered("laser")
                             break
 
                     # shockwave vs asteroids and drones (list() because fragments spawn mid-loop)
@@ -719,7 +778,7 @@ def main():
             debug.draw(screen, player,
                        {"asteroids": asteroids, "drones": cargo_drones,
                         "shots": shots, "upgrades": upgrades},
-                        clock)
+                        clock, field)
 
             if game_state is not GameState.TITLE:
                 hud_comms.draw(screen, comms_rect, comms_image, player, harry_panel, barry_panel)

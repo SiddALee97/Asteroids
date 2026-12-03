@@ -108,28 +108,32 @@ ASTEROID_SIZES = (28, 42, 56)
 ASTEROID_SPAWN_TIERS = 3
 ASTEROID_MIN_RADIUS = max(ASTEROID_SIZES)
 ASTEROID_KINDS = 3
-ASTEROID_SPAWN_RATE_SECONDS = 2.4    # in seconds so higher is slower
-ASTEROID_SPAWN_RATE_SCALE = 0.95   # how much the spawn rate increases every inst
-ASTEROID_SPAWN_SCALE_TIMER = 25 
+ASTEROID_SPAWN_RATE_SECONDS = 5.0    # in seconds so higher is slower
+ASTEROID_SPAWN_RATE_SCALE = 0.80   # how much the spawn rate increases every ASTEROID_SPAWN_SCALE_TIMER seconds
+ASTEROID_SPAWN_SCALE_TIMER = 1 
 ASTEROID_MAX_RADIUS = ASTEROID_MIN_RADIUS * ASTEROID_KINDS
 ASTEROID_MAX_SPEED = 400
 ASTEROID_MASS_EXPONENT = 1 
 ASTEROID_SPRITE_SCALE = 2.0
 ASTEROID_SPIN_RANGE = 60  # max degrees per second
 
-
+#----------------------- CLUSTER -----------------------#
+CLUSTER_SPAWN_COOLDOWN = 30
+CLUSTER_SCORE = 50
+CLUSTER_SPRITE_SCALE = 1.5
+CLUSTER_RADIUS = 56
 
 #----------------------- CARGO DRONE -----------------------#
-DRONE_SPAWN_COOLDOWN = 20
-DRONE_SCORE = 5
+DRONE_SPAWN_COOLDOWN = 15
+DRONE_SCORE = 20
 DRONE_SPRITE_SCALE = 1.25
-
-
+DRONE_RADIUS = 25
 
 #----------------------- SALVAGE / SCRAP ------------------------#
 
 STANDARD_DROP_TABLE = [1, 1, 1, 2, 2]
 RARE_DROP_TABLE = [1, 1, 1, 2, 5]
+SPECIAL_DROP_TABLE = [2, 2, 2, 3, 5]
 SCRAP_DROP_CHANCE = (0.10, 0.15, 0.25) # one per tier, same length as len(asteroid_sizes)
 SCRAP_DROP_TABLES = (STANDARD_DROP_TABLE, STANDARD_DROP_TABLE, RARE_DROP_TABLE) # which table does each tier pull from
 

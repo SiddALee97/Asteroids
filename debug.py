@@ -3,7 +3,8 @@ from camera import camera
 from world import world
 from cargodrone import CargoDrone
 from upgrades import Upgrade
-from constants import SCREEN_WIDTH, MAX_WEAPON_LEVEL
+from constants import SCREEN_WIDTH, MAX_WEAPON_LEVEL, DRONE_RADIUS, CLUSTER_RADIUS
+from cluster import Cluster
 import random
 from pickups import Pickup
 from states import GameState
@@ -47,7 +48,8 @@ class Debug:
         k = event.key
         # F2 spawns cargo drone near player
         if k == pygame.K_F2:
-            CargoDrone(player.position.x + 200, player.position.y, radius=25)
+            CargoDrone(player.position.x + 200, player.position.y, radius=DRONE_RADIUS)
+            Cluster(player.position.x + 100, player.position.y, radius=CLUSTER_RADIUS)
 
         # F3 select weapon type
         elif k == pygame.K_F3:
@@ -96,7 +98,7 @@ class Debug:
 
 
         # ------------- DEBUG HUD -------------
-    def draw(self, screen, player, groups, clock):
+    def draw(self, screen, player, groups, clock, asteroidfield):
         # Call last in the frame. Draws fixed px positions ignores camera
         if not DEBUG or not self.visible:
             return
@@ -111,8 +113,7 @@ class Debug:
                     for n in WEAPONS),
                 f"hull: {player.hull} / {player.max_hull} salvage / scrap: {player.salvage} / {player.scrap}",
                 f"speed: {player.speed:.0f} turn: {player.turn_speed:.0f}",
-                f"cooldown: {player.shoot_cooldown:.2f} shot speed: {player.shoot_speed:.0f}",
-                f"heat {player.heat:.1f}",
+                f"cooldown: {player.shoot_cooldown:.2f} shot speed: {player.shoot_speed:.0f} heat: {player.heat:.1f}",
             ]
         lines += [
             f"world: {world.width:.0f}x{world.height:.0f} zoom: {camera.zoom:.2f}",
@@ -120,7 +121,7 @@ class Debug:
                 len(groups["asteroids"]), len(groups["drones"]),
                 len(groups["shots"]), len(groups["upgrades"])),
             f"god mode: {'ON' if self.god_mode else 'OFF'}   "
-            f"spawns: {'PAUSED' if self.no_spawns else 'ON'}",
+            f"spawns: {'PAUSED' if self.no_spawns else 'ON'}  spawn rate: {asteroidfield.spawn_rate:.2f}",
             "",
             "F1: debug  F2: drone  F3: pick weapon  F4/F5: its lvl +/-",
             "F6: god mode  F7: spawns  F8: zoom  F9: pickup  F10: hitboxes"

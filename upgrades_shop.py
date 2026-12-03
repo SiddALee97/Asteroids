@@ -57,7 +57,7 @@ def auto_buy(player, slots):
         return None
     slot = options[0]
     buy(player, slot)
-    if slot.key == "max_hull":
+    if slot.key == "MAX_HULL":
         player.hull += 1
     return slot
 

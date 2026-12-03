@@ -48,9 +48,10 @@ class AsteroidField(pygame.sprite.Sprite):
         asteroid = Asteroid(position.x, position.y, tier)
         asteroid.velocity = velocity
 
-    def update(self, dt: float) -> None:
+    def update(self, dt: float, player = None) -> None:
         self.spawn_timer += dt
-        self.spawn_rate_timer += dt
+        if player and player.levels["ABILITY"] > 0 and player.levels["LASER"] > 0:
+            self.spawn_rate_timer += dt
         if self.spawn_timer > self.spawn_rate / world.scale:
             self.spawn_timer = 0
 
@@ -64,5 +65,6 @@ class AsteroidField(pygame.sprite.Sprite):
             self.spawn(tier, position, velocity)
         if self.spawn_rate_timer > ASTEROID_SPAWN_SCALE_TIMER:
             self.spawn_rate_timer = 0
-            self.spawn_rate *= ASTEROID_SPAWN_RATE_SCALE
+            self.spawn_rate = max(self.spawn_rate * ASTEROID_SPAWN_RATE_SCALE, 1.0)
+
             

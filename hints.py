@@ -25,7 +25,17 @@ HINTS = {
     "dash": Hint("PRESS SHIFT TO DASH",
                 keys = frozenset({pygame.K_LSHIFT})),
     "laser": Hint("USE MOUSE TO AIM AND LEFT CLICK TO FIRE LASER",
-                buttons = frozenset({1}))
+                buttons = frozenset({1})),
+    "grav_dash": Hint("YOU CAN DASH THROUGH OBJECTS IF YOU TIME SHIFT AFTER RIGHT CLICK",
+                buttons = frozenset({3})),
+
+}
+
+HINT_TRIGGERS = {
+    "bought:ABILITY": ["dash"],
+    "bought:LASER": ["laser"],
+    "dash_preview": ["grav_dash"],
+    "first_pickup": ["panels"],
 }
 
 class HintManager:
@@ -34,9 +44,13 @@ class HintManager:
         self.current = None
         self.current_key = None
         self.pressed = False                # player has pressed a key
-        self.timer = 0.0                    # starts whe self pressed
+        self.timer = 0.0                    # starts when self pressed
         self.seen = set()
         self.font = None
+
+    def on_event(self, event):
+        for key in HINT_TRIGGERS.get(event, ()):
+            self.show(key)
 
     def show(self, key):
         if key in self.seen or key not in HINTS or key in self.queue or key == self.current_key:
@@ -50,7 +64,7 @@ class HintManager:
             self.current = None
             self.current_key = None
             return
-        self.current_key = self.queue.pop()
+        self.current_key = self.queue.pop(0)
         self.current = HINTS[self.current_key]
         self.seen.add(self.current_key)
         self.pressed = False

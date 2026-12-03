@@ -195,6 +195,7 @@ class Panel:
         self.image = None
         self.slots = slots
         self.selected = 3
+        self.purchases = []
 
         self.slot_rects = slot_rects
         self.label_font = None
@@ -212,7 +213,7 @@ class Panel:
 
         self.repair_progress = 0.0
         self.repairing = False
-        self.has_repair = any(s.key == "repair" for s in slots)  # to check for barrys panel
+        self.has_repair = any(s.key == "REPAIR" for s in slots)  # to check for barrys panel
 
         self.depth = depth
         self.spring = spring 
@@ -272,7 +273,7 @@ class Panel:
 
         # standing order: repair selected -> keep repairing until full
         if (self.has_repair
-                and self.slots[self.selected].key == "repair"
+                and self.slots[self.selected].key == "REPAIR"
                 and not self.repairing
                 and player.hull < player.max_hull
                 and self.auto_enabled):
@@ -287,11 +288,14 @@ class Panel:
             self.auto_timer += dt * scale
             if self.auto_timer >= PANEL_IDLE_TIME:
                 if not (self.can_auto_repair(player) and self.start_repair(player)):
-                    auto_buy(player, self.slots)
+                    slot = auto_buy(player, self.slots)
+                    self.purchases.append(slot.key)
                     self.auto_bought = True
                 self.auto_timer = 0.0
         else:
             self.auto_timer = 0.0
+
+            
 
     def can_auto_repair(self, player):
         return (
@@ -373,9 +377,9 @@ class Panel:
         ]
 
         if slot.kind == "mode":
-            if slot.key == "repair":
+            if slot.key == "REPAIR":
                 lines.append(f"STATUS: {player.hull} / {player.max_hull}")
-            if slot.key == "maintenance":
+            if slot.key == "MAINTENANCE":
                 lines.append(f"TEMP (K): {int(player.heat * 3695 + 116)}")   # player.heat is between 0 and 1, 3695 is melting point of tungsten, 116K estimate temp outside ship
         else:
             level = player.levels[slot.key]
@@ -396,7 +400,7 @@ class Panel:
             y += font.get_linesize() + (10 if index == 0 else 0) # extra spacing for the title
 
         # repair progress bar
-        if slot.key == "repair":
+        if slot.key == "REPAIR":
             track = pygame.Rect(screen_box.x + 8, screen_box.y + 100, screen_box.width - 16, 14)
            
             pygame.draw.rect(screen, (40, 28, 10), track)
@@ -415,7 +419,7 @@ class Panel:
             screen.blit(surf, (track.x, track.bottom + 4))
 
         # cannon heat bar
-        if slot.key == "maintenance":
+        if slot.key == "MAINTENANCE":
             track = pygame.Rect(screen_box.x + 8, screen_box.y + 100, screen_box.width - 16, 14)
            
             pygame.draw.rect(screen, (40, 28, 10), track)      # same track fill and border as repair
@@ -510,7 +514,7 @@ class Panel:
             if rect.collidepoint(pos):
                 slot = self.slots[index]
                 self.selected = index
-                if slot.key == "repair":
+                if slot.key == "REPAIR":
                     if self.repairing:
                         extra = REPAIR_RUSH_COST - REPAIR_COST
                         if player.scrap >= extra:
@@ -524,7 +528,7 @@ class Panel:
                         return None
                 else:
                     buy(player, slot)
-                    if slot.key == "max_hull":
+                    if slot.key == "MAX_HULL":
                         player.hull += 1
                     return slot.key
                             

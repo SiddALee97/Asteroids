@@ -28,14 +28,14 @@ STEPS = {
         Beat("barry", "BARRY: Sorry. I think I figured out what 'ABILITY' this ship has though...", key = "first_dash"),
     ],
     "first_grav_preview": [
-        Beat("barry", "BARRY: Harry do you see that.", zoom = 1.5, key = "first_grav_preveiew"),
-        Beat("harry", "HARRY: Yea I thought I was tripping but I think it happens everytime I hit this pedal with my foot.", zoom = 1.5, key = "first_grav_preveiew"),
-        Beat("barry", "BARRY: Interesting. It lights up the control for dash on my end. I wonder if we time it together...", zoom = 1.5, key = "first_grav_preveiew"),
+        Beat("barry", "BARRY: Harry do you see that.", zoom = 1.5, key = "first_grav_preview"),
+        Beat("harry", "HARRY: Yea I thought I was tripping but I think it happens everytime I hit this pedal with my foot.", zoom = 1.5, key = "first_grav_preview"),
+        Beat("barry", "BARRY: Interesting. It lights up the control for dash on my end. I wonder if we time it together...", zoom = 1.5, key = "first_grav_preview"),
     ],
     "first_scrap": [
         Beat("barry", "BARRY: Scrap ore. I believe we could use those materials to upgrade the ship.", zoom = 1.5, key = "first_scrap"),
         Beat("harry", "HARRY: Oh Hell Yea! Give it a try B!", zoom = 1.5, key = "first_scrap"),
-        Beat("barry", "BARRY: I guess I'll start with whatever 'ABILITY' is.", zoom = 1.5, wait_for = "ability", hint = "dash", key = "first_scrap"),       
+        Beat("barry", "BARRY: I guess I'll start with whatever 'ABILITY' is.", zoom = 1.5, wait_for = "ABILITY", hint = "dash", key = "first_scrap"),       
     ],
     "first_salvage": [
         Beat("barry", "BARRY: Looks like some of the salvage from that cargo drone was collected by the ship.", zoom = 1.5, key = "first_salvage"),
@@ -68,11 +68,11 @@ STEPS = {
     ]
 }
 
+pending = []
 
 def trigger(sequence, key, player):
-    if key not in STEPS or sequence.active:
-        return False
-    if player.invulnerability_timer > 0:    # so we dont trigger a beats mid hit
-        return False
-    sequence.start(STEPS[key], player)
-    return sequence.active
+    if key not in STEPS:
+        return 
+    if STEPS[key][0].key in sequence.seen or key in pending:
+        return
+    pending.append(key)

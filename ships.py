@@ -13,12 +13,12 @@ HARRY_SLOTS = (
     Slot("MULTISHOT", "CANNON", currency="salvage", costs=(5, 10, 16, 24)),
     Slot("LASER", "LASER", currency="salvage", costs=(1, 10, 16, 24, 36)),
     Slot("SHOCKWAVE", "WAVE", currency="salvage", costs=(5, 10, 16, 24, 36)),
-    Slot("maintenance", "MAINT", kind="mode", currency="salvage"),
+    Slot("MAINTENANCE", "MAINT", kind="mode", currency="salvage"),
 )
 
 BARRY_SLOTS = (
-    Slot("speed", "SPEED", costs=(5, 8, 13, 20)),
-    Slot("max_hull", "HULL", costs=(8, 14, 22)),
-    Slot("ability", "ABILITY", costs=(1, 14, 22)),
-    Slot("repair", "REPAIR", kind="mode"),
+    Slot("SPEED", "SPEED", costs=(5, 8, 13, 20)),
+    Slot("MAX_HULL", "HULL", costs=(8, 14, 22)),
+    Slot("ABILITY", "ABILITY", costs=(1, 14, 22)),
+    Slot("REPAIR", "REPAIR", kind="mode"),
 )

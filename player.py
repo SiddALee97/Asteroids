@@ -158,7 +158,7 @@ class Player(CircleShape):
         return end, inside
 
     def try_dash(self):
-        if self.levels["ability"] < 1 or self.dash_state != DashState.READY:
+        if self.levels["ABILITY"] < 1 or self.dash_state != DashState.READY:
             return
         self.dash_gravitron = (self.game_time - self.mod_time) <= DASH_MOD_WINDOW
         self.mod_time = -999.0
@@ -193,15 +193,15 @@ class Player(CircleShape):
     # handle upgrades
     @property
     def dash_distance(self):
-        return DASH_DISTANCE + DASH_DISTANCE_PER_LEVEL * self.levels["ability"]
+        return DASH_DISTANCE + DASH_DISTANCE_PER_LEVEL * self.levels["ABILITY"]
 
     @property
     def speed(self):
-        return PLAYER_SPEED + SPEED_BONUS[self.levels["speed"]]
+        return PLAYER_SPEED + SPEED_BONUS[self.levels["SPEED"]]
 
     @property
     def max_hull(self):
-        return PLAYER_START_HULL + HULL_BONUS[self.levels["max_hull"]]
+        return PLAYER_START_HULL + HULL_BONUS[self.levels["MAX_HULL"]]
 
 
     def triangle(self) -> list[pygame.Vector2]:
@@ -314,7 +314,7 @@ class Player(CircleShape):
 
     def update_dash_preview(self, asteroids):
         armed = (self.game_time - self.mod_time) <= DASH_MOD_WINDOW
-        if not armed or self.dash_state is not DashState.READY or self.levels["ability"] < 1:
+        if not armed or self.dash_state is not DashState.READY or self.levels["ABILITY"] < 1:
             self.dash_preview = None
             return
         target = camera.screen_to_world(viewport.mouse_pos())

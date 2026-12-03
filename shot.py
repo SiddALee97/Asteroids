@@ -1,4 +1,4 @@
-from hit import HitKind, Hit
+from hit import HitKind, Hit, HitOutcome, HitResult
 from camera import camera
 from world import world
 import pygame
@@ -30,10 +30,14 @@ class Shot(CircleShape):
         # stops piercing objects from multi hitting
         return target not in self.already_hit
 
-    def register_hit(self, target):
+    def register_hit(self, target, result = None):
+        # if hit didnt register, dont add to already hit list
+        if result is not None and result.outcome == HitOutcome.NOTHING:
+            return
+
         # piercing check and kill (also adds to the already hit list)
         self.already_hit.add(target)
-        if not self.pierce:
+        if not self.pierce or (result and result.outcome == HitOutcome.BLOCKED):
             self.kill()
 
     def draw_trail(self, screen):

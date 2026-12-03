@@ -3,7 +3,6 @@ from world import world
 import pygame
 import random
 from circleshape import CircleShape
-from upgrades import Upgrade
 from constants import ASTEROID_MASS_EXPONENT, LINE_WIDTH, DRONE_SCORE, FORCE_SCALE, ASTEROID_MAX_SPEED, DRONE_SPRITE_SCALE, RARE_DROP_TABLE
 from hit import HitResult, HitOutcome
 from explosion import Explosion
