@@ -442,20 +442,30 @@ def main():
                 elif game_state is GameState.BOSS_CHOICE and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if boss_choice_confirm.is_clicked(event):
                         # player chose to enter the portal and goes to BOSS_PREP state
-                        game_state = GameState.BOSS_PREP
-                    elif boss_choice_refuse.is_clicked(event):
-                        # player chose to stay in the normal world and goes back to PLAYING state
-                        game_state = GameState.PLAYING
-
-                elif game_state is GameState.BOSS_PREP and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    if boss_prep_confirm.is_clicked(event):
-                        # player is ready to enter the boss fight, so we enter the boss world and go to ToDo:BOSS_FIGHT state but for now we will got back to PLAYING state
                         world.enter_boss()
                         camera.fit_world(speed=0.8)
                         # re-center player
                         player.position = pygame.Vector2(world.width / 2, world.height / 2)
                         player.velocity = pygame.Vector2(0, 0)
+                        portal.kill()  # remove the portal from the world
+                        game_state = GameState.BOSS_PREP
+                    elif boss_choice_refuse.is_clicked(event):
+                        # player chose to stay in the normal world and goes back to PLAYING state and resets the portal cooldown
+                        portal.cooldown = PORTAL_COOLDOWN
                         game_state = GameState.PLAYING
+
+                elif game_state is GameState.BOSS_PREP and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    # allow player to click on the panels to read the dialogue, and interact with the shop if they want to
+                    harry_panel.handle_click(event.pos, player)
+                    barry_panel.handle_click(event.pos, player)
+
+                    if boss_prep_confirm.is_clicked(event):
+                        # player is ready to enter the boss fight, so we go to ToDo:BOSS_FIGHT state and close panels
+                        # but for now we will got back to PLAYING state
+                        harry_panel.close_panel()
+                        barry_panel.close_panel()
+                        game_state = GameState.PLAYING
+
                 #-------- keyboard -----------
                 if event.type == pygame.KEYDOWN:
 
@@ -599,6 +609,8 @@ def main():
 
             #---------------------------- BOSS CHOICE -------------------------------
             elif game_state == GameState.BOSS_CHOICE:
+                dim.fill((0, 0, 0, int(120)))
+                screen.blit(dim, (0, 0))
                 # nothing updates here, which freezes the world, panels and HUD
                 boss_choice_text = font.render("THE BACKGROUND RADIATION IS CALLING", True, "yellow")
                 text_rect = boss_choice_text.get_rect(center=(SCREEN_WIDTH // 2, center_y - 200))
@@ -610,6 +622,11 @@ def main():
 
             #--------------------------- BOSS PREP ---------------------------
             elif game_state == GameState.BOSS_PREP:
+                dim.fill((0, 0, 0, int(120)))
+                screen.blit(dim, (0, 0))
+                for panel in (harry_panel, barry_panel):
+                    if panel.state is PanelState.CLOSED:
+                        panel.state = PanelState.OPENING
                 update_hud(dt, player)
                 harry_panel.update_animation(dt)
                 barry_panel.update_animation(dt)
@@ -746,9 +763,8 @@ def main():
 
                 # ---- portal vs player ----
                 for portal in portals:
-                    if player.collides_with(portal):
+                    if player.collides_with(portal) and portal.cooldown <= 0:
                         log_event("portal_touched")
-                        print("Player touched the portal! Entering boss choice state...")
                         game_state = GameState.BOSS_CHOICE
 
 
@@ -877,10 +893,6 @@ def main():
                 screen.blit(cursor, (mx - hot[0], my - hot[1]))
             pygame.mouse.set_visible(cursor is None)
 
-            if game_state is GameState.BOSS_CHOICE or game_state is GameState.BOSS_PREP:
-                # draw a dim overlay to indicate the player is in a special state
-                dim.fill((0, 0, 0, int(120)))
-                screen.blit(dim, (0, 0))
 
             #================================ PRESENT ===================================
             #                        (scale to window and show)

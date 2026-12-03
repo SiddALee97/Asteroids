@@ -118,7 +118,7 @@ ASTEROID_SPRITE_SCALE = 2.0
 ASTEROID_SPIN_RANGE = 60  # max degrees per second
 
 #----------------------- CLUSTER -----------------------#
-CLUSTER_SPAWN_COOLDOWN = 30
+CLUSTER_SPAWN_COOLDOWN = 45
 CLUSTER_SCORE = 50
 CLUSTER_SPRITE_SCALE = 1.5
 CLUSTER_RADIUS = 56
@@ -199,6 +199,6 @@ DASH_FLASH_TIME = 0.6
 #----------------------- BOSS CONSTANTS -----------------------#
 PORTAL_MIN_SPAWN_TIME = 240                     # seconds before the first portal can spawn
 PORTAL_MIN_UPGRADES = 3                        # min upgrades sum before the first portal can spawn
-PORTAL_LIFETIME = 25.0                          # seconds before the portal closes
+PORTAL_LIFETIME = 30.0                          # seconds before the portal closes
 PORTAL_RADIUS = 100                             # radius of the portal
-
+PORTAL_COOLDOWN = 5.0                         # seconds before the portal is armed again after closing
