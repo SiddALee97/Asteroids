@@ -9,4 +9,7 @@ class GameState(Enum):
     GAME_OVER = auto()
     SETTINGS = auto()
     TUTORIAL = auto()
+    BOSS_PREP = auto()
+    BOSS_CHOICE = auto()
+    BOSS_FIGHT = auto()
     

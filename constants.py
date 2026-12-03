@@ -109,8 +109,8 @@ ASTEROID_SPAWN_TIERS = 3
 ASTEROID_MIN_RADIUS = max(ASTEROID_SIZES)
 ASTEROID_KINDS = 3
 ASTEROID_SPAWN_RATE_SECONDS = 5.0    # in seconds so higher is slower
-ASTEROID_SPAWN_RATE_SCALE = 0.80   # how much the spawn rate increases every ASTEROID_SPAWN_SCALE_TIMER seconds
-ASTEROID_SPAWN_SCALE_TIMER = 1 
+ASTEROID_SPAWN_RATE_SCALE = 0.87   # how much the spawn rate increases every ASTEROID_SPAWN_SCALE_TIMER seconds
+ASTEROID_SPAWN_SCALE_TIMER = 15 
 ASTEROID_MAX_RADIUS = ASTEROID_MIN_RADIUS * ASTEROID_KINDS
 ASTEROID_MAX_SPEED = 400
 ASTEROID_MASS_EXPONENT = 1 
@@ -133,9 +133,9 @@ DRONE_RADIUS = 25
 
 STANDARD_DROP_TABLE = [1, 1, 1, 2, 2]
 RARE_DROP_TABLE = [1, 1, 1, 2, 5]
-SPECIAL_DROP_TABLE = [2, 2, 2, 3, 5]
+SPECIAL_DROP_TABLE = [2, 2, 3, 5, 5]
 SCRAP_DROP_CHANCE = (0.10, 0.15, 0.25) # one per tier, same length as len(asteroid_sizes)
-SCRAP_DROP_TABLES = (STANDARD_DROP_TABLE, STANDARD_DROP_TABLE, RARE_DROP_TABLE) # which table does each tier pull from
+SCRAP_DROP_TABLES = (STANDARD_DROP_TABLE, RARE_DROP_TABLE, SPECIAL_DROP_TABLE) # which table does each tier pull from
 
 
 #----------------------- UPGRADES ------------------------------#
@@ -196,5 +196,9 @@ GRAV_DASH_MAX = 350
 GRAV_DASH_LAND_BUFFER = 24
 DASH_FLASH_TIME = 0.6
 
-
+#----------------------- BOSS CONSTANTS -----------------------#
+PORTAL_MIN_SPAWN_TIME = 240                     # seconds before the first portal can spawn
+PORTAL_MIN_UPGRADES = 3                        # min upgrades sum before the first portal can spawn
+PORTAL_LIFETIME = 25.0                          # seconds before the portal closes
+PORTAL_RADIUS = 100                             # radius of the portal
 

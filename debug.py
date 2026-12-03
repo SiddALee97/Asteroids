@@ -3,11 +3,12 @@ from camera import camera
 from world import world
 from cargodrone import CargoDrone
 from upgrades import Upgrade
-from constants import SCREEN_WIDTH, MAX_WEAPON_LEVEL, DRONE_RADIUS, CLUSTER_RADIUS
+from constants import PORTAL_RADIUS, SCREEN_WIDTH, MAX_WEAPON_LEVEL, DRONE_RADIUS, CLUSTER_RADIUS
 from cluster import Cluster
 import random
 from pickups import Pickup
 from states import GameState
+from portal import Portal
 
 # Master switch: change to False to disable debug feature
 DEBUG = True
@@ -94,6 +95,9 @@ class Debug:
         elif k == pygame.K_F10:
             self.show_hitboxes = not self.show_hitboxes
 
+        # "p" key spawns a portal near player
+        elif k == pygame.K_p:
+            Portal(player.position.x + 200, player.position.y - 200)
 
 
 

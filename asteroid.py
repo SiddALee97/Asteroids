@@ -203,6 +203,6 @@ class Asteroid(CircleShape):
     def make_hit(self):
         return Hit(kind = HitKind.CONTACT, damage = ASTEROID_CONTACT_DAMAGE[self.tier], force = 0, breakage = 0)
 
-    def register_hit(self, target):
+    def register_hit(self, target, result):
         pass
 

@@ -37,6 +37,7 @@ from pickups import Pickup
 from upgrades import Upgrade
 from score import ScoreKeeper
 from cluster import Cluster
+from portal import Portal
 
 #---------- UI --------------
 from button import Button
@@ -87,6 +88,7 @@ def main():
     
     #---------- creating sprite groups ----------
     
+    portals = pygame.sprite.Group()
     clusters = pygame.sprite.Group()
     pickups = pygame.sprite.Group()
     shockwaves = pygame.sprite.Group()
@@ -99,6 +101,7 @@ def main():
 
     # specifying containers the class belongs to which adds any new objects too the assigned groups
 
+    Portal.containers = (portals, updatable, drawable)
     Cluster.containers = (clusters, updatable, drawable)
     Pickup.containers = (pickups, drawable, updatable)
     Shockwave.containers = (shockwaves, updatable, drawable)
@@ -127,7 +130,7 @@ def main():
     
 
     def clear_map():
-        for group in (updatable, drawable, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters):
+        for group in (updatable, drawable, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
             group.empty()
         # every new game and every return to the menu starts from the normal
         world.reset_base()
@@ -137,21 +140,23 @@ def main():
         barry_panel.reset()
         hints.reset()
         pending.clear()
+        portal_spawned = False
 
     def new_game():
         clear_map()
         return AsteroidField(), Player(world.width / 2, world.height / 2, PLAYER_RADIUS), ScoreKeeper()
+        portal_spawned = False
 
     def event_triggered(name):
         # single place for event handling
         hints.on_event(name)                    # hints listen for events and show hints
         trigger(sequence, name, player)         # tutorial sequence listens for events and advances if the event is relevant
 
-    # asteroid field runs on the menu for background
+    # create asteroid field now so it runs on the menu for background
     field = AsteroidField()
-    camera.fit_world(instant=True)
 
     #=================== WINDOW AND CLOCK ==========================
+    camera.fit_world(instant=True)
     pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
     screen = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT)) # we draw here, viewport.present() scales it to the window
     clock = pygame.time.Clock()
@@ -160,6 +165,8 @@ def main():
     window_size = (SCREEN_WIDTH, SCREEN_HEIGHT)
     player = None
     dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+    run_time = 0.0                          # timer for during the game, used for portal spawn timing
+    portal_spawned = False
 
     #===================== LOAD AUDIO ==================================
     #                  (after mixer init)
@@ -312,6 +319,13 @@ def main():
     pause_settings_button = Button(center_x, center_y + 80, btn_width, btn_height, "Settings", font, "darkgrey", "cyan")
     pause_buttons = [pause_m, pause_settings_button]
 
+    #---------------- boss choice ------------------
+    boss_choice_confirm = Button(center_x, center_y + 10, btn_width, btn_height, "Leap of Faith", font, "darkgray", "cyan")
+    boss_choice_refuse = Button(center_x, center_y + 80, btn_width, btn_height, "Play it Safe", font, "darkgrey", "cyan")
+    boss_choice_buttons = [boss_choice_confirm, boss_choice_refuse]
+    #---------------- boss prep ------------------
+    boss_prep_confirm = Button(center_x, center_y - 30, btn_width, btn_height, "READY", font, "darkgray", "cyan")
+
     #============================ MAIN LOOP ===================================
     while True:
             log_state()
@@ -352,7 +366,12 @@ def main():
                         sequence.notify(bought)
 
                 #----- per-state mouse button clicks -------
-                if game_state == GameState.MENU:
+                if game_state is GameState.TITLE:
+                    if event.type == pygame.MOUSEBUTTONDOWN:
+                        if event.button == 1:
+                            game_state = GameState.MENU
+
+                elif game_state == GameState.MENU:
                     if play_button.is_clicked(event):
                         # audio
                         audio.play_music(game_playlist)
@@ -361,7 +380,8 @@ def main():
                         # reset timer and change game state
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
-                        # ToDo event_triggered("game_start")             # annotating for now so that it doesnt play every time while testing 
+                        if not debug.visible:
+                            event_triggered("game_start")             # annotating for now so that it doesnt play every time while testing 
                         break
                     elif quit_button.is_clicked(event):
                         pygame.quit()
@@ -419,11 +439,23 @@ def main():
                     else:
                         sequence.advance()
 
-                elif game_state is GameState.TITLE:
-                    if event.type == pygame.MOUSEBUTTONDOWN:
-                        if event.button == 1:
-                            game_state = GameState.MENU
+                elif game_state is GameState.BOSS_CHOICE and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if boss_choice_confirm.is_clicked(event):
+                        # player chose to enter the portal and goes to BOSS_PREP state
+                        game_state = GameState.BOSS_PREP
+                    elif boss_choice_refuse.is_clicked(event):
+                        # player chose to stay in the normal world and goes back to PLAYING state
+                        game_state = GameState.PLAYING
 
+                elif game_state is GameState.BOSS_PREP and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if boss_prep_confirm.is_clicked(event):
+                        # player is ready to enter the boss fight, so we enter the boss world and go to ToDo:BOSS_FIGHT state but for now we will got back to PLAYING state
+                        world.enter_boss()
+                        camera.fit_world(speed=0.8)
+                        # re-center player
+                        player.position = pygame.Vector2(world.width / 2, world.height / 2)
+                        player.velocity = pygame.Vector2(0, 0)
+                        game_state = GameState.PLAYING
                 #-------- keyboard -----------
                 if event.type == pygame.KEYDOWN:
 
@@ -549,7 +581,7 @@ def main():
                 for button in menu_buttons:
                     button.draw(screen)
             #----------------------------- TUTORIAL -----------------------------
-            if game_state is GameState.TUTORIAL:
+            elif game_state is GameState.TUTORIAL:
                 sequence.update(dt)
                 update_hud(dt, player)
                 harry_panel.update_animation(dt)
@@ -565,11 +597,36 @@ def main():
                     game_state = GameState.PLAYING
                     
 
+            #---------------------------- BOSS CHOICE -------------------------------
+            elif game_state == GameState.BOSS_CHOICE:
+                # nothing updates here, which freezes the world, panels and HUD
+                boss_choice_text = font.render("THE BACKGROUND RADIATION IS CALLING", True, "yellow")
+                text_rect = boss_choice_text.get_rect(center=(SCREEN_WIDTH // 2, center_y - 200))
+                screen.blit(boss_choice_text, text_rect)
+
+                for button in boss_choice_buttons:
+                    button.draw(screen)
+
+
+            #--------------------------- BOSS PREP ---------------------------
+            elif game_state == GameState.BOSS_PREP:
+                update_hud(dt, player)
+                harry_panel.update_animation(dt)
+                barry_panel.update_animation(dt)
+                bg_far.update(dt)
+                bg_near.update(dt)
+                boss_prep_text = font.render("PREPARE FOR BATTLE", True, "yellow")
+                text_rect = boss_prep_text.get_rect(center=(SCREEN_WIDTH // 2, center_y - 100))
+                screen.blit(boss_prep_text, text_rect)
+                boss_prep_confirm.draw(screen)
+
 
 
             #----------------------------- PLAYING -------------------------------
-            if game_state is GameState.PLAYING:
+            elif game_state is GameState.PLAYING:
 
+                #---- update run time ----
+                run_time += dt
                 
                 # ---- updates ----
                 if debug.no_spawns:
@@ -613,6 +670,12 @@ def main():
                     sequence.start(STEPS[key], player)
                     if sequence.active:
                         game_state = GameState.TUTORIAL
+
+                # ---- check for portal spawn ----
+                if not portal_spawned and run_time >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
+                    portal_spawned = True
+                    event_triggered("portal_spawned")
+                    Portal(random.uniform(0, world.width), random.uniform(0, world.height))
 
                 # ---- cargo drone spawning (max one at a time) ----
                 if len(cargo_drones) < 1:
@@ -681,6 +744,14 @@ def main():
                             game_state = GameState.GAME_OVER
                             break
 
+                # ---- portal vs player ----
+                for portal in portals:
+                    if player.collides_with(portal):
+                        log_event("portal_touched")
+                        print("Player touched the portal! Entering boss choice state...")
+                        game_state = GameState.BOSS_CHOICE
+
+
                 # ---- pickups (old upgrades, then scrap/salvage) ----
             
                 for upgrade in upgrades:                    # ToDo: old system, may reuse later
@@ -717,7 +788,7 @@ def main():
                                 event_triggered("laser")
                             break
 
-                    # shockwave vs asteroids and drones (list() because fragments spawn mid-loop)
+                # shockwave vs asteroids and drones (list() because fragments spawn mid-loop)
                 for wave in shockwaves:
                     for obj in list(asteroids):
                         if obj not in wave.already_hit and wave.collides_with(obj):
@@ -728,6 +799,8 @@ def main():
                         if drone not in wave.already_hit and wave.collides_with(drone):
                             result = resolve_hit(wave, drone)
                             score_keeper.add_points(result.points)
+
+
 
             #--------------------------------- GAME OVER ---------------------------------------
             elif game_state == GameState.GAME_OVER:
@@ -803,6 +876,11 @@ def main():
             if cursor:
                 screen.blit(cursor, (mx - hot[0], my - hot[1]))
             pygame.mouse.set_visible(cursor is None)
+
+            if game_state is GameState.BOSS_CHOICE or game_state is GameState.BOSS_PREP:
+                # draw a dim overlay to indicate the player is in a special state
+                dim.fill((0, 0, 0, int(120)))
+                screen.blit(dim, (0, 0))
 
             #================================ PRESENT ===================================
             #                        (scale to window and show)
