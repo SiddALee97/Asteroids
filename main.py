@@ -165,7 +165,8 @@ def main():
     window_size = (SCREEN_WIDTH, SCREEN_HEIGHT)
     player = None
     dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-    run_time = 0.0                          # timer for during the game, used for portal spawn timing
+    portal_timer = 0.0                      # timer for during the game, used for portal spawn timing
+    run_time = 0.0                          
     portal_spawned = False
 
     #===================== LOAD AUDIO ==================================
@@ -292,7 +293,7 @@ def main():
 
     #======================= MENU UI ================================
     #                 (on block per screen)
-    btn_width, btn_height = 240, 50
+    btn_width, btn_height = 330, 50
     center_x = (SCREEN_WIDTH // 2) - (btn_width // 2)
     center_y = PLAY_HEIGHT // 2
 
@@ -317,7 +318,8 @@ def main():
     #---------------- pause ------------------
     pause_m = Button(center_x, center_y + 10, btn_width, btn_height, "Main Menu", font, "darkgray", "cyan")
     pause_settings_button = Button(center_x, center_y + 80, btn_width, btn_height, "Settings", font, "darkgrey", "cyan")
-    pause_buttons = [pause_m, pause_settings_button]
+    pause_resume = Button(center_x, center_y - 60, btn_width, btn_height, "Resume", font, "darkgray", "cyan")
+    pause_buttons = [pause_m, pause_settings_button, pause_resume]
 
     #---------------- boss choice ------------------
     boss_choice_confirm = Button(center_x, center_y + 10, btn_width, btn_height, "Leap of Faith", font, "darkgray", "cyan")
@@ -420,6 +422,8 @@ def main():
                         settings_return = GameState.PAUSED
                         game_state = GameState.SETTINGS
                         break
+                    elif pause_resume.is_clicked(event):
+                        game_state = GameState.PLAYING
 
                 elif game_state == GameState.SETTINGS:
                     if music_slider.handle_event(event):
@@ -464,6 +468,8 @@ def main():
                         # but for now we will got back to PLAYING state
                         harry_panel.close_panel()
                         barry_panel.close_panel()
+                        harry_panel.auto_timer = 0.0
+                        barry_panel.auto_timer = 0.0
                         game_state = GameState.PLAYING
 
                 #-------- keyboard -----------
@@ -644,7 +650,7 @@ def main():
 
                 #---- update run time ----
                 run_time += dt
-                
+
                 # ---- updates ----
                 if debug.no_spawns:
                     field.spawn_timer = 0
@@ -689,10 +695,17 @@ def main():
                         game_state = GameState.TUTORIAL
 
                 # ---- check for portal spawn ----
-                if not portal_spawned and run_time >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
+                
+                if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
                     portal_spawned = True
                     event_triggered("portal_spawned")
                     Portal(random.uniform(0, world.width), random.uniform(0, world.height))
+                    portal_timer = 0.0
+
+                # update portal timer and reset flag
+                if len(portals) == 0:
+                    portal_spawned = False
+                    portal_timer += dt
 
                 # ---- cargo drone spawning (max one at a time) ----
                 if len(cargo_drones) < 1:
@@ -815,6 +828,10 @@ def main():
                         if drone not in wave.already_hit and wave.collides_with(drone):
                             result = resolve_hit(wave, drone)
                             score_keeper.add_points(result.points)
+                    for cluster in clusters:
+                        if cluster not in wave.already_hit and wave.collides_with(cluster):
+                            result = resolve_hit(wave, cluster)
+                            score_keeper.add_points(result.points)
 
 
 
@@ -886,7 +903,9 @@ def main():
             if game_state is GameState.PLAYING and over_panel:
                 cursor, hot = reticle_cursor, HAND_HOTSPOT      # fingertip pixel, in screen pixels
             elif game_state is GameState.TUTORIAL and sequence.waiting:
-                cursor, hot = reticle_cursor, HAND_HOTSPOT     
+                cursor, hot = reticle_cursor, HAND_HOTSPOT   
+            elif game_state is GameState.BOSS_CHOICE or game_state is GameState.BOSS_PREP:
+                cursor, hot = reticle_cursor, HAND_HOTSPOT  
             else:
                 cursor, hot = reticle_image, (reticle_image.get_width() // 2, reticle_image.get_height() // 2)
             if cursor:

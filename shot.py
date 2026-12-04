@@ -30,7 +30,7 @@ class Shot(CircleShape):
         # stops piercing objects from multi hitting
         return target not in self.already_hit
 
-    def register_hit(self, target, result = None):
+    def register_hit(self, target, result):
         # if hit didnt register, dont add to already hit list
         if result is not None and result.outcome == HitOutcome.NOTHING:
             return

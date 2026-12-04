@@ -71,5 +71,5 @@ class Shockwave(CircleShape):
     def make_hit(self):
         return Hit(kind = HitKind.BLAST, damage = self.damage, force = self.force, breakage = self.breakage, origin = self.position.copy(), reach = self.max_radius)
 
-    def register_hit(self, target):
+    def register_hit(self, target, result):
         self.already_hit.add(target)

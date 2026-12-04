@@ -14,7 +14,7 @@ class Portal(CircleShape):
         self.lifetime = PORTAL_LIFETIME
         self.age = 0.0
         self.cooldown = 0.0
-        self.color = (255, 0, 255)  # magenta for visibility
+        self.color = (255, 0, 255)  # magenta for visibility temporarily and for hit box
         self.velocity = pygame.Vector2(0, 1).rotate(random.uniform(0, 360)) * 10
         self.position = pygame.Vector2(x, y)
 
@@ -22,6 +22,7 @@ class Portal(CircleShape):
         self.age += dt
         if self.age >= self.lifetime:
             self.kill()  # remove the portal from the game
+            
 
         if self.cooldown > 0:
             self.cooldown -= dt

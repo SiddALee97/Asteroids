@@ -65,6 +65,13 @@ STEPS = {
         Beat("harry", "HARRY: This laser is totally stripes yo!", key="laser"),
         Beat("harry", "HARRY: Now you can focus on dodgin and I can shoot wherever I want!", key="laser"),
         Beat("barry", "BARRY: Cool.", key="laser"),
+    ],
+    "portal_spawned": [
+        Beat("barry", "BARRY: Harry I'm getting a readout is showing surge of background radiation.", key="portal_spawned"),
+        Beat("harry", "HARRY: Yo what's that trippy portal looking thing over there B?", key="portal_spawned"),
+        Beat("barry", "BARRY: Huh. Probably the source of this weird radiation.", key="portal_spawned"),
+        Beat("harry", "HARRY: Oh we should definitely check it out!", key="portal_spawned"),
+        Beat("barry", "BARRY: Hmmm.", key="portal_spawned"),
     ]
 }
 
