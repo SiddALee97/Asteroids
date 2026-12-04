@@ -202,3 +202,4 @@ PORTAL_MIN_UPGRADES = 3                        # min upgrades sum before the fir
 PORTAL_LIFETIME = 30.0                          # seconds before the portal closes
 PORTAL_RADIUS = 100                             # radius of the portal
 PORTAL_COOLDOWN = 5.0                         # seconds before the portal is armed again after closing
+WORMRAGE_MULT = 1.35                            # velocity mult for bossworm
