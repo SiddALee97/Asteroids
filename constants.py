@@ -9,7 +9,7 @@ BG_FAR_SPEED = ()
 BG_NEAR_SPEED = ()
 MUSIC_VOLUME = 0.20
 SFX_VOLUME = 0.5
-
+INTERACT_RANGE = 60
 
 #----------------------- HUD CONSTANTS --------------------------#
 
@@ -201,5 +201,5 @@ PORTAL_MIN_SPAWN_TIME = 240                     # seconds before the first porta
 PORTAL_MIN_UPGRADES = 3                        # min upgrades sum before the first portal can spawn
 PORTAL_LIFETIME = 30.0                          # seconds before the portal closes
 PORTAL_RADIUS = 100                             # radius of the portal
-PORTAL_COOLDOWN = 5.0                         # seconds before the portal is armed again after closing
+PORTAL_COOLDOWN = 15.0                         # seconds before the portal is armed again after closing
 WORMRAGE_MULT = 1.35                            # velocity mult for bossworm

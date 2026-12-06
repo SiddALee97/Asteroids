@@ -88,6 +88,7 @@ def main():
     
     #---------- creating sprite groups ----------
     
+    interactables = pygame.sprite.Group()
     portals = pygame.sprite.Group()
     clusters = pygame.sprite.Group()
     pickups = pygame.sprite.Group()
@@ -101,7 +102,7 @@ def main():
 
     # specifying containers the class belongs to which adds any new objects too the assigned groups
 
-    Portal.containers = (portals, updatable, drawable)
+    Portal.containers = (portals, interactables, updatable, drawable)
     Cluster.containers = (clusters, updatable, drawable)
     Pickup.containers = (pickups, drawable, updatable)
     Shockwave.containers = (shockwaves, updatable, drawable)
@@ -470,9 +471,10 @@ def main():
                         barry_panel.close_panel()
                         harry_panel.auto_timer = 0.0
                         barry_panel.auto_timer = 0.0
-                        game_state = GameState.PLAYING
+                        game_state = GameState.BOSS
 
-                #-------- keyboard -----------
+                #------------------------ keyboard ---------------------------
+
                 if event.type == pygame.KEYDOWN:
 
                     # continue to next state if in title
@@ -509,13 +511,25 @@ def main():
                             fullscreen = False
                         continue
 
-
+                    if event.key == pygame.K_ESCAPE:    # pause / resume / back out of settings
+                        if game_state == GameState.PLAYING:
+                            game_state = GameState.PAUSED
+                        elif game_state == GameState.PAUSED:
+                            game_state = GameState.PLAYING
+                        elif game_state == GameState.SETTINGS:
+                            game_state = settings_return
 
                     if game_state == GameState.TUTORIAL:
                         if event.key == pygame.K_ESCAPE:
                             sequence.skip()
    
                     if game_state == GameState.PLAYING:
+
+                        if event.key == pygame.K_f:
+                            result = player.try_interact(interactables, sequence)
+                            if isinstance(result, GameState):
+                                game_state = result
+
                         hints.key_pressed(event.key)
                         if event.key == pygame.K_1:
                             harry_panel.toggle()
@@ -527,20 +541,17 @@ def main():
                             harry_panel.close_panel()
                             barry_panel.close_panel()
 
-                    if event.key == pygame.K_ESCAPE:    # pause / resume / back out of settings
-                        if game_state == GameState.PLAYING:
-                            game_state = GameState.PAUSED
-                        elif game_state == GameState.PAUSED:
-                            game_state = GameState.PLAYING
-                        elif game_state == GameState.SETTINGS:
-                            game_state = settings_return
 
-                    elif game_state == GameState.GAME_OVER and event.key == pygame.K_r:     # quick restart on death
+                    if game_state == GameState.GAME_OVER and event.key == pygame.K_r:     # quick restart on death
                         # use helper to start new game
                         field, player, score_keeper = new_game()
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
 
+
+                    if game_state is GameState.BOSS and event.key == pygame.K_m:
+                        game_state = GameState.PLAYING
+                        new_game()
 
             #======================= FRAME SETUP ===================================
             #                 (camera, background, cursor)
@@ -643,6 +654,29 @@ def main():
                 screen.blit(boss_prep_text, text_rect)
                 boss_prep_confirm.draw(screen)
 
+            #---------------------- BOSS --------------------------------
+            elif game_state is GameState.BOSS:
+
+                #---- update run time ----
+                run_time += dt
+
+                #---- turn off asteroids and clear map ----
+                field.spawn_timer = 0
+                for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
+                    group.empty()
+
+                updatable.update(dt)
+                player.dash_graze(asteroids)
+                player.update_dash_preview(asteroids)
+                update_hud(dt, player)                      # spring sway and shake targets
+                hud_comms.update(dt)
+                hud_comms.update_lights(dt, player, harry_panel, barry_panel)
+                harry_panel.update(dt, player)              # animation + auto_buy + repair
+                barry_panel.update(dt, player)
+                bg_far.update(dt)
+                bg_near.update(dt)
+                hints.update(dt)                
+                               
 
 
             #----------------------------- PLAYING -------------------------------
@@ -694,6 +728,10 @@ def main():
                     if sequence.active:
                         game_state = GameState.TUTORIAL
 
+                #---- interactables check prox ----
+                for obj in interactables:
+                    obj.check_proximity(player.position)
+
                 # ---- check for portal spawn ----
                 
                 if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
@@ -706,6 +744,7 @@ def main():
                 if len(portals) == 0:
                     portal_spawned = False
                     portal_timer += dt
+
 
                 # ---- cargo drone spawning (max one at a time) ----
                 if len(cargo_drones) < 1:
@@ -778,7 +817,7 @@ def main():
                 for portal in portals:
                     if player.collides_with(portal) and portal.cooldown <= 0:
                         log_event("portal_touched")
-                        game_state = GameState.BOSS_CHOICE
+                        game_state = GameState.BOSS_CHOICE 
 
 
                 # ---- pickups (old upgrades, then scrap/salvage) ----
@@ -885,6 +924,9 @@ def main():
                        {"asteroids": asteroids, "drones": cargo_drones,
                         "shots": shots, "upgrades": upgrades},
                         clock, field)
+
+            for obj in interactables:
+                obj.draw_prompt(screen)
 
             if game_state is not GameState.TITLE:
                 hud_comms.draw(screen, comms_rect, comms_image, player, harry_panel, barry_panel)

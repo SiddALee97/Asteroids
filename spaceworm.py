@@ -8,7 +8,6 @@ from constants import WORMRAGE_MULT
 class WormSegment(CircleShape):
     # a single circle owned by spaceworm (not added to global sprite group)
     def __init__(self, x: float, y: float, radius: float):
-        pygame.sprite.Sprite.__init__(self)     # skip circleshape containers
         self.position = pygame.Vector2(x, y)
         self.velocity = pygame.Vector2(0, 0)
         self.radius = radius
@@ -51,7 +50,7 @@ class SpaceWorm(CircleShape):
 
     def collides_with(self, other):
         # checks every segment
-        return any(seg.collides_with(seg) for seg in self.segments)
+        return any(seg.collides_with(other) for seg in self.segments)
 
     def collides_with_player(self, player):
         # uses players triangle

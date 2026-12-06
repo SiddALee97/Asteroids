@@ -122,6 +122,15 @@ class Player(CircleShape):
         self.dash_lands_inside = False
 
         self.last_position = self.position.copy()
+
+
+    def try_interact(self, interactables, sequence):
+        targets = []
+        for obj in interactables:
+            if obj.player_in_range:
+                return obj.interact(sequence, self)
+        return None
+                
         
     def press_mod(self):
         self.mod_time = self.game_time
