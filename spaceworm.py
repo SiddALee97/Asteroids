@@ -46,6 +46,17 @@ class SpaceWorm(CircleShape):
             if dist > self.spacing and dist > 0:
                 curr.position = prev.position - (delta / dist) * self.spacing
 
+    def launch_charge(self, start_pos: pygame.Vector2, direction: pygame.Vector2, speed: float):
+        # place the entire worm off screen along the charge line and launch
+        self.position.update(start_pos)
+        dir_norm = direction.normalize()
+        self.velocity = dir_norm * speed
+
+        # line up all segments
+        for i, seg in enumerate(self.segments):
+            seg.position = start_pos - dir_norm * (i * self.spacing)
+
+
     def update(self, dt, *args):
         self.move_along(dt)
 
@@ -117,16 +128,6 @@ class BossWorm(SpaceWorm):
 
     def death_anim(self, dt):
         pass
-
-    def launch_charge(self, start_pos: pygame.Vector2, direction: pygame.Vector2, speed: float):
-        # place the entire worm off screen along the charge line and launch
-        self.position.update(start_pos)
-        dir_norm = direction.normalize()
-        self.velocity = dir_norm * speed
-
-        # line up all segments
-        for i, seg in enumerate(self.segments):
-            seg.position = start_pos - dir_norm * (i * self.spacing)
 
     def enrage(self):
         if not self.enraged:

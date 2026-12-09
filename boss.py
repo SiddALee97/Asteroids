@@ -80,9 +80,9 @@ class BossFight():
             
         elif self.phase is BossPhase.INITIATE:
             # Boss intro animation and ToDo: boss namecard
-            self.boss.intro_anim(dt)
-            if self.boss.intro_done:
-                self.change_phase(BossPhase.FIGHT)
+            #self.boss.intro_anim(dt)
+            #if self.boss.intro_done:
+            self.change_phase(BossPhase.FIGHT)
 
         elif self.phase is BossPhase.FIGHT:
             self.phase_timer += dt
