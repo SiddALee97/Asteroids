@@ -72,7 +72,17 @@ STEPS = {
         Beat("barry", "BARRY: Huh. Probably the source of this weird radiation.", key="portal_spawned"),
         Beat("harry", "HARRY: Oh we should definitely check it out!", key="portal_spawned"),
         Beat("barry", "BARRY: Hmmm.", key="portal_spawned"),
-    ]
+    ],
+    "boss_contact": [
+        Beat("barry", "BARRY: I don't have a good feeling about this.", zoom = 3, key = "boss_contact"),
+    ],
+    "boss_resolve": [
+        Beat("barry", "BARRY: I think its finally dead.", zoom = 3, key = "boss_resolve"),
+    ],
+    "boss_outro": [
+        Beat("harry", "HARRY: Damn B! That was intense. I've never seen anything like that before. I can't believe we made it out in one piece.", zoom = 3, key = "boss_outro"),
+        Beat("barry", "BARRY: Yea that was pretty close.", zoom = 3, key = "boss_outro"),
+    ],
 }
 
 pending = []

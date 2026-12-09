@@ -125,12 +125,11 @@ class Player(CircleShape):
 
 
     def try_interact(self, interactables, sequence):
-        targets = []
-        for obj in interactables:
-            if obj.player_in_range:
-                return obj.interact(sequence, self)
-        return None
-                
+        targets = [obj for obj in interactables if obj.player_in_range]
+        if not targets:
+            return None
+        nearest = min(targets, key=lambda obj: obj.get_interact_anchor().distance_to(self.position))
+        return nearest.interact(sequence, self)               
         
     def press_mod(self):
         self.mod_time = self.game_time

@@ -20,8 +20,11 @@ class BossFight():
         self.camera = camera
         self.sequence = sequence
         self.player = None
+
         self.ally : SpaceWorm | None = None
         self.boss : BossWorm | None = None
+
+
         self.phase = None
         self.phase_timer = 0.0
         self.flags = {}                         # flags saved to use to generate next ship
@@ -46,6 +49,7 @@ class BossFight():
     def change_phase(self, new_phase):
         self.phase = new_phase
         self.phase_timer = 0.0
+        self.ally.can_interact = (new_phase is BossPhase.INSPECT)
         if new_phase is BossPhase.INITIATE:
             self.sequence.start(STEPS["boss_contact"], self.player)
         elif new_phase is BossPhase.RESOLVE:
@@ -55,7 +59,8 @@ class BossFight():
 
     def can_interact(self):
         return (self.phase is BossPhase.INSPECT
-                and self.player.position.distance_to(self.ally.position) < INTERACT_RANGE)
+                and self.ally is not None
+                and self.ally.check_proximity(self.player.position))
 
     def interact(self):
         if self.can_interact():
@@ -64,6 +69,9 @@ class BossFight():
     def update(self, dt):
         if not self.active or self.sequence.active:
             return
+
+        if self.phase is BossPhase.INSPECT:
+            self.ally.check_proximity(self.player.position)
 
         if self.phase is BossPhase.INSPECT:
             # wait for dialouge and camera
@@ -98,5 +106,11 @@ class BossFight():
     def draw(self, screen):
         if not self.active or self.boss is None:
             return
-        self.boss.draw(screen)
+        if self.ally is not None and self.ally.health > 0:
+            self.ally.draw(screen)
+            self.ally.draw_prompt(screen)
+        if self.boss is not None:
+            self.boss.draw(screen)
 
+    def outcome(self):
+        return "bossworm_outro"

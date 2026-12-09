@@ -24,6 +24,7 @@ from speech import Bubble
 from sequence import Sequence, Beat
 from tutorial import STEPS, trigger, pending
 from hints import HintManager
+from boss import BossFight, BossPhase
 
 #-------- game objects --------
 from player import Player, DashState
@@ -38,6 +39,7 @@ from upgrades import Upgrade
 from score import ScoreKeeper
 from cluster import Cluster
 from portal import Portal
+from spaceworm import SpaceWorm, BossWorm, AllyWorm
 
 #---------- UI --------------
 from button import Button
@@ -85,6 +87,7 @@ def main():
     font = pygame.font.Font("assets/fonts/future_earth.ttf", 36)
     hints = HintManager()
     sequence = Sequence(camera)
+    boss_fight_manager = BossFight(camera, sequence)
     
     #---------- creating sprite groups ----------
     
@@ -131,7 +134,7 @@ def main():
     
 
     def clear_map():
-        for group in (updatable, drawable, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
+        for group in (updatable, drawable, interactables, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
             group.empty()
         # every new game and every return to the menu starts from the normal
         world.reset_base()
@@ -141,12 +144,23 @@ def main():
         barry_panel.reset()
         hints.reset()
         pending.clear()
+        player_in_range = False
         portal_spawned = False
 
     def new_game():
         clear_map()
         return AsteroidField(), Player(world.width / 2, world.height / 2, PLAYER_RADIUS), ScoreKeeper()
         portal_spawned = False
+
+    state_stack = []
+    def push_state(new_state):
+        nonlocal game_state
+        state_stack.append(game_state)       # save current state in a stack
+        game_state = new_state
+    def pop_state():
+        nonlocal game_state
+        if state_stack:
+            game_state = state_stack.pop()
 
     def event_triggered(name):
         # single place for event handling
@@ -286,7 +300,6 @@ def main():
     # Game State (possible: TITLE, MENU, TUTORIAL, PLAYING, PAUSED, GAME_OVER, SETTINGS)
 
     game_state = GameState.TITLE
-    settings_return = GameState.MENU
     # drone initial timer
     drone_spawn_timer = DRONE_SPAWN_COOLDOWN
     # cluster initial timer
@@ -343,14 +356,14 @@ def main():
                     audio.next_track()
                     
 
-                if game_state == GameState.PLAYING and event.type == pygame.KEYDOWN and event.key == pygame.K_LSHIFT:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.KEYDOWN and event.key == pygame.K_LSHIFT:
                     player.try_dash()
-                if game_state == GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     player.press_mod()
                     if player.levels["ABILITY"] > 0:
                         event_triggered("dash_preview")
 
-                if game_state is GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.MOUSEBUTTONDOWN:
                     hints.mouse_clicked(event.button)
 
 
@@ -362,7 +375,7 @@ def main():
                         return
 
                 #----- in-game panel clicks (shop buttons, slots, AUTO toggle) -------
-                if game_state == GameState.PLAYING and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     bought = harry_panel.handle_click(event.pos, player) or barry_panel.handle_click(event.pos, player)
                     if bought:
                         event_triggered(f"bought:{bought}")
@@ -390,9 +403,7 @@ def main():
                         pygame.quit()
                         sys.exit()
                     elif menu_settings_button.is_clicked(event):
-                        settings_return = GameState.MENU
-                        game_state = GameState.SETTINGS
-                        break
+                        push_state(GameState.SETTINGS)
 
                 elif game_state == GameState.GAME_OVER:
                     if game_over_r.is_clicked(event):
@@ -408,9 +419,7 @@ def main():
                         game_state = GameState.MENU
                         break
                     elif game_over_settings_button.is_clicked(event):
-                        settings_return = GameState.GAME_OVER
-                        game_state = GameState.SETTINGS
-                        break
+                        push_state(GameState.SETTINGS)
 
                 elif game_state == GameState.PAUSED:
                     if pause_m.is_clicked(event):
@@ -420,11 +429,9 @@ def main():
                         game_state = GameState.MENU
                         break
                     elif pause_settings_button.is_clicked(event):
-                        settings_return = GameState.PAUSED
-                        game_state = GameState.SETTINGS
-                        break
+                        push_state(GameState.SETTINGS)
                     elif pause_resume.is_clicked(event):
-                        game_state = GameState.PLAYING
+                        pop_state()
 
                 elif game_state == GameState.SETTINGS:
                     if music_slider.handle_event(event):
@@ -432,8 +439,7 @@ def main():
                     if sfx_slider.handle_event(event):
                         audio.set_sfx_volume(sfx_slider.value)
                     if back_button.is_clicked(event):
-                        game_state = settings_return
-                        break
+                        pop_state()
 
                 elif game_state is GameState.TUTORIAL and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if sequence.waiting:
@@ -466,12 +472,34 @@ def main():
 
                     if boss_prep_confirm.is_clicked(event):
                         # player is ready to enter the boss fight, so we go to ToDo:BOSS_FIGHT state and close panels
-                        # but for now we will got back to PLAYING state
                         harry_panel.close_panel()
                         barry_panel.close_panel()
                         harry_panel.auto_timer = 0.0
                         barry_panel.auto_timer = 0.0
+                        # clear leftover map cluuter once on transition (instead of every frame)
+                        for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
+                            group.empty()
+
+                        # spawn the boss and ally
+                        ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4)
+                        boss_worm = BossWorm(world.width * 0.5, -200)           # spawn boss in offscreen above
+
+                        boss_fight_manager.start(player, ally_worm, boss_worm)
+
                         game_state = GameState.BOSS
+
+
+                elif game_state is GameState.BOSS:
+                    if sequence.active:
+                        # Let the player click or press space/enter to advance boss dialogue
+                        # (Use whatever input call your GameState.TUTORIAL uses to advance sequence!)
+                        if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1) or (
+                            event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN)
+                        ):
+                            sequence.advance()
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_f:
+                        # Checks if in INSPECT phase and close enough to ally_worm -> starts INITIATE!
+                        boss_fight_manager.interact()
 
                 #------------------------ keyboard ---------------------------
 
@@ -512,12 +540,11 @@ def main():
                         continue
 
                     if event.key == pygame.K_ESCAPE:    # pause / resume / back out of settings
-                        if game_state == GameState.PLAYING:
-                            game_state = GameState.PAUSED
-                        elif game_state == GameState.PAUSED:
-                            game_state = GameState.PLAYING
-                        elif game_state == GameState.SETTINGS:
-                            game_state = settings_return
+                        if game_state in (GameState.PLAYING, GameState.BOSS, GameState.BOSS_PREP, GameState.BOSS_CHOICE):
+                            push_state(GameState.PAUSED)
+                        elif game_state in (GameState.PAUSED, GameState.SETTINGS, GameState.MENU):
+                            pop_state()
+                        
 
                     if game_state == GameState.TUTORIAL:
                         if event.key == pygame.K_ESCAPE:
@@ -615,13 +642,15 @@ def main():
                 barry_panel.update_animation(dt)
                 bg_far.update(dt)
                 bg_near.update(dt)
+                if GameState.BOSS in state_stack:
+                    boss_fight_manager.draw(screen)
                 
                 if not sequence.active and sequence.dim_alpha < 1:
                     harry_panel.close_panel()
                     barry_panel.close_panel()
                     harry_panel.auto_timer = 0
                     barry_panel.auto_timer = 0
-                    game_state = GameState.PLAYING
+                    pop_state()
                     
 
             #---------------------------- BOSS CHOICE -------------------------------
@@ -657,15 +686,14 @@ def main():
             #---------------------- BOSS --------------------------------
             elif game_state is GameState.BOSS:
 
+                
                 #---- update run time ----
                 run_time += dt
 
-                #---- turn off asteroids and clear map ----
-                field.spawn_timer = 0
-                for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
-                    group.empty()
+                #---- turn off asteroids spawn ----
+                field.active = False
 
-                updatable.update(dt)
+                sequence.update(dt)
                 player.dash_graze(asteroids)
                 player.update_dash_preview(asteroids)
                 update_hud(dt, player)                      # spring sway and shake targets
@@ -675,12 +703,41 @@ def main():
                 barry_panel.update(dt, player)
                 bg_far.update(dt)
                 bg_near.update(dt)
-                hints.update(dt)                
-                               
+                hints.update(dt)     
+
+                if not sequence.active:
+                    updatable.update(dt)                # updates player and player shots
+                    boss_fight_manager.update(dt)       # manages boss stages
+
+                    
+                    if boss_fight_manager.phase is BossPhase.FIGHT and boss_fight_manager.boss is not None:
+                        # shot collision with boss
+                        for shot in shots:
+                            if shot.can_hit(boss_fight_manager.boss) and shot.collides_with(boss_fight_manager.boss):
+                                result = resolve_hit(shot, boss_fight_manager.boss)
+                                score_keeper.add_points(result.points)
+                                break
+
+                        # boss collision with player
+                        if boss_fight_manager.boss.collides_with_player(player) and not debug.god_mode:
+                            resolve_hit(boss_fight_manager.boss, player)
+
+                    # check if boss encounter is finished
+                    if not boss_fight_manager.active:
+                        # ToDo read boss_fight_manager flags to reconfigure next rounds ship
+                        game_state = GameState.PLAYING
+
+                boss_fight_manager.draw(screen)
+
+                if sequence.active:
+                    push_state(GameState.TUTORIAL)
 
 
             #----------------------------- PLAYING -------------------------------
             elif game_state is GameState.PLAYING:
+
+                # turn back on asteroid field
+                field.active = True
 
                 #---- update run time ----
                 run_time += dt
@@ -726,11 +783,12 @@ def main():
                     key = pending.pop(0)
                     sequence.start(STEPS[key], player)
                     if sequence.active:
-                        game_state = GameState.TUTORIAL
+                        push_state(GameState.TUTORIAL)
 
                 #---- interactables check prox ----
                 for obj in interactables:
-                    obj.check_proximity(player.position)
+                    if player is not None:
+                        obj.check_proximity(player.position)
 
                 # ---- check for portal spawn ----
                 
@@ -901,7 +959,7 @@ def main():
 
             #------------------------------- SETTINGS -------------------------------------
             elif game_state == GameState.SETTINGS:
-                if settings_return == GameState.MENU:
+                if state_stack[-1] == GameState.MENU:
                     updatable.update(dt)
                 title = font.render("Settings", True, "white")
                 screen.blit(title, title.get_rect(center = (SCREEN_WIDTH // 2, 180)))
@@ -912,6 +970,9 @@ def main():
 
             #================================= OVERLAYS ==================================
             #                (debug text, reticle, HUD (drawn last, on top))
+
+            for obj in interactables:
+                obj.draw_prompt(screen)
 
             #--- tutorial dimmer ---
             sequence.draw_dim(screen, dim)
@@ -925,8 +986,6 @@ def main():
                         "shots": shots, "upgrades": upgrades},
                         clock, field)
 
-            for obj in interactables:
-                obj.draw_prompt(screen)
 
             if game_state is not GameState.TITLE:
                 hud_comms.draw(screen, comms_rect, comms_image, player, harry_panel, barry_panel)

@@ -3,6 +3,7 @@ from circleshape import CircleShape
 from camera import camera
 from hit import Hit, HitOutcome, HitResult
 from constants import WORMRAGE_MULT
+from interactable import InteractableMixin
 
 
 class WormSegment(CircleShape):
@@ -45,7 +46,7 @@ class SpaceWorm(CircleShape):
             if dist > self.spacing and dist > 0:
                 curr.position = prev.position - (delta / dist) * self.spacing
 
-    def update(self, dt):
+    def update(self, dt, *args):
         self.move_along(dt)
 
     def collides_with(self, other):
@@ -79,7 +80,19 @@ class SpaceWorm(CircleShape):
             radius = max(2, int(seg.radius * camera.zoom))
             pygame.draw.circle(screen, self.color, (int(screen_pos.x), int(screen_pos.y)), radius, 2)
 
-
+class AllyWorm(InteractableMixin, SpaceWorm):
+    def __init__(self, x, y):
+        super().__init__(
+            x = x,
+            y = y,
+            head_radius = 30,
+            segment_count = 4,
+            spacing = 25,
+            max_health = 20,
+            color = (120, 255, 160),
+            interact_radius = 100,
+            prompt_text = "[F] Inspect",
+        )
 
 class BossWorm(SpaceWorm):
     # massive boss variant
@@ -95,6 +108,15 @@ class BossWorm(SpaceWorm):
         )
         self.points = 2500
         self.enraged = False
+
+        self.intro_done = True
+        self.done = True
+    
+    def intro_anim(self, dt):
+        pass
+
+    def death_anim(self, dt):
+        pass
 
     def launch_charge(self, start_pos: pygame.Vector2, direction: pygame.Vector2, speed: float):
         # place the entire worm off screen along the charge line and launch
