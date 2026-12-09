@@ -279,6 +279,10 @@ def main():
         "stop": slice_sheet("assets/sprites/ship_stop_1.png"),
     }
 
+    #----------- portal animation sheet --------------
+    Portal.anim_frames = slice_sheet("assets/sprites/portal_sheet.png", 7,  128)
+    
+
     #-------------- shots -----------------
     Shot.sprites = {
         "shot": load_sprite("assets/sprites/shot_1.png"),
