@@ -1,5 +1,5 @@
 from enum import Enum, auto
-from spaceworm import SpaceWorm, BossWorm
+
 
 class GameState(Enum):
     TITLE = auto()

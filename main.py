@@ -17,10 +17,7 @@ from world import world
 from hit import Hit, HitKind, HitOutcome, HitResult
 from logger import log_event, log_state
 from debug import debug
-from ships import BARRY_SLOTS, HARRY_SLOTS         # ToDo: unused?
-from upgrades_shop import buy                      # ToDo: unused?
 from states import GameState
-from speech import Bubble
 from sequence import Sequence, Beat
 from tutorial import STEPS, trigger, pending
 from hints import HintManager
@@ -39,7 +36,7 @@ from upgrades import Upgrade
 from score import ScoreKeeper
 from cluster import Cluster
 from portal import Portal
-from spaceworm import SpaceWorm, BossWorm, AllyWorm
+from spaceworm import SpaceWorm, BossWorm, AllyWorm, WormBossFight
 
 #---------- UI --------------
 from button import Button
@@ -87,7 +84,7 @@ def main():
     font = pygame.font.Font("assets/fonts/future_earth.ttf", 36)
     hints = HintManager()
     sequence = Sequence(camera)
-    boss_fight_manager = BossFight(camera, sequence)
+    boss_fight_manager = WormBossFight(camera, sequence, world)
     
     #---------- creating sprite groups ----------
     
@@ -488,8 +485,8 @@ def main():
                         barry_panel.auto_timer = 0.0
 
                         # spawn the boss and ally
-                        ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4)
-                        boss_worm = BossWorm(world.width * 0.5, -200)           # spawn boss in offscreen above
+                        ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4, world)
+                        boss_worm = BossWorm(world.width * 0.5, -500, world)           # spawn boss in offscreen above
 
                         boss_fight_manager.start(player, ally_worm, boss_worm)
 
@@ -742,6 +739,15 @@ def main():
                     if state_stack == [] or state_stack[-1] is not GameState.TUTORIAL:
                         push_state(GameState.TUTORIAL)
 
+                if boss_fight_manager.phase is BossPhase.FIGHT:
+                    active_worms = [w for w in (boss_fight_manager.boss, boss_fight_manager.ally) if w is not None and w.health > 0]
+                    
+                    for worm in active_worms:
+                        for shot in shots:
+                            if shot.can_hit(worm) and worm.collides_with(shot):
+                                result = resolve_hit(shot, worm)
+                                score_keeper.add_points(result.points)
+                                break
 
             #----------------------------- PLAYING -------------------------------
             elif game_state is GameState.PLAYING:

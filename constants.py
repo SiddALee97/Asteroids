@@ -203,3 +203,6 @@ PORTAL_LIFETIME = 30.0                          # seconds before the portal clos
 PORTAL_RADIUS = 100                             # radius of the portal
 PORTAL_COOLDOWN = 15.0                         # seconds before the portal is armed again after closing
 WORMRAGE_MULT = 1.35                            # velocity mult for bossworm
+ALLY_SPEED = 700
+ALLY_TELE_DELAY = 2.0
+BOSS_WORM_SPEED = 450

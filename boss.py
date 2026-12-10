@@ -1,10 +1,5 @@
 from enum import Enum, auto
-from spaceworm import SpaceWorm, BossWorm
 from tutorial import STEPS
-from constants import INTERACT_RANGE
-
-
-
 
 
 
@@ -15,14 +10,16 @@ class BossPhase(Enum):
     RESOLVE = auto()
     OUTRO = auto()
 
+
 class BossFight():
     def __init__(self, camera, sequence):
         self.camera = camera
         self.sequence = sequence
         self.player = None
 
-        self.ally : SpaceWorm | None = None
-        self.boss : BossWorm | None = None
+        self.ally = None
+        self.boss = None
+        self.attack_step = None
 
 
         self.phase = None
@@ -49,13 +46,14 @@ class BossFight():
     def change_phase(self, new_phase):
         self.phase = new_phase
         self.phase_timer = 0.0
-        self.ally.can_interact = (new_phase is BossPhase.INSPECT)
+        if self.ally is not None:
+            self.ally.can_interact = (new_phase is BossPhase.INSPECT)
         if new_phase is BossPhase.INITIATE:
             self.sequence.start(STEPS["boss_contact"], self.player)
         elif new_phase is BossPhase.RESOLVE:
             self.sequence.start(STEPS["boss_resolve"], self.player)
         elif new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS["boss_outro" + "_" + self.outcome()], self.player)
+            self.sequence.start(STEPS[self.outcome()], self.player)
 
     def can_interact(self):
         return (self.phase is BossPhase.INSPECT
@@ -82,7 +80,8 @@ class BossFight():
 
         elif self.phase is BossPhase.FIGHT:
             self.phase_timer += dt
-            self.boss.update(dt, self.phase_timer)
+            self.update_fight(dt)   # delegates the fight to the subclass
+
 
             if self.boss.health <= 0:
                 self.change_phase(BossPhase.RESOLVE)
@@ -98,6 +97,9 @@ class BossFight():
             if not self.sequence.active:
                 self.end()
 
+    def update_fight(self, dt):
+        # subclass overrides
+        pass
 
     def draw(self, screen):
         if not self.active or self.boss is None:
@@ -109,4 +111,4 @@ class BossFight():
             self.boss.draw(screen)
 
     def outcome(self):
-        return "bossworm_outro"
+        return "boss_outro"

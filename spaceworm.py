@@ -1,9 +1,13 @@
 import pygame
 from circleshape import CircleShape
 from camera import camera
-from hit import Hit, HitOutcome, HitResult
-from constants import WORMRAGE_MULT
+from hit import Hit, HitOutcome, HitResult, HitKind
+from constants import WORMRAGE_MULT, BOSS_WORM_SPEED, ALLY_SPEED, ALLY_TELE_DELAY
 from interactable import InteractableMixin
+import random
+from boss import BossFight, BossPhase
+
+
 
 
 class WormSegment(CircleShape):
@@ -17,8 +21,8 @@ class WormSegment(CircleShape):
 class SpaceWorm(CircleShape):
     # reusable segmented work class. can be small (baby/horde) or huge (boss)
 
-    def __init__(self, x, y, head_radius = 14, segment_count = 4, spacing = 16, max_health = 10, color = (120, 255, 160)):
-        super().__init__(x, y, head_radius)
+    def __init__(self, x, y, head_radius = 14, segment_count = 4, spacing = 16, max_health = 10, color = (120, 255, 160), contact_damage = 3, contact_force = 100, **kwargs):
+        super().__init__(x, y, head_radius, **kwargs)
         self.max_health = max_health
         self.health = max_health
         self.color = color
@@ -26,10 +30,14 @@ class SpaceWorm(CircleShape):
         self.invulnerable = False
         self.points = 30
 
+        self.already_hit = set()
+        self.contact_damage = contact_damage      # pass into __init__ so allyworm and bossworm hit different
+        self.contact_force = contact_force
+
         self.segments: list[WormSegment] = []
         for i in range(segment_count):
             # taper the tail
-            taper = max(0.45, 1.0 - (i / max(1, segment_count)) * 0.5)
+            taper = max(0.45, 1.0 - (i / max(1, segment_count)) * 0.75)
             seg = WormSegment(x - i * spacing, y, head_radius * taper)
             self.segments.append(seg)
 
@@ -83,6 +91,23 @@ class SpaceWorm(CircleShape):
 
         return HitResult(HitOutcome.CHIPPED)
 
+    def make_hit(self) -> Hit:
+        direction = self.velocity.normalize() if self.velocity.length() > 0 else pygame.Vector2(0, 0)
+        return Hit(
+            kind=HitKind.CONTACT,
+            damage=self.contact_damage,
+            force=self.contact_force,
+            breakage=0,
+            direction=direction,
+            origin=self.position.copy(),
+        )
+
+    def register_hit(self, target, result: HitResult):
+        # Worms don't disappear when hitting the player, so this can stay empty
+        # trigger sfx or reaction here
+        pass
+
+
     def draw(self, screen):
         # draw tail to head so the head renders on top
         for i in range(len(self.segments) - 1, -1, -1):
@@ -92,7 +117,7 @@ class SpaceWorm(CircleShape):
             pygame.draw.circle(screen, self.color, (int(screen_pos.x), int(screen_pos.y)), radius, 2)
 
 class AllyWorm(InteractableMixin, SpaceWorm):
-    def __init__(self, x, y):
+    def __init__(self, x, y, world):
         super().__init__(
             x = x,
             y = y,
@@ -103,19 +128,23 @@ class AllyWorm(InteractableMixin, SpaceWorm):
             color = (120, 255, 160),
             interact_radius = 100,
             prompt_text = "[F] Inspect",
+            world = world,
         )
 
 class BossWorm(SpaceWorm):
     # massive boss variant
-    def __init__(self, x: float, y: float):
+    def __init__(self, x: float, y: float, world):
         super().__init__(
             x=x,
             y=y,
-            head_radius = 34,
-            segment_count = 24,   # Long enough to span the screen
-            spacing = 36,
-            max_health = 100.0,
+            head_radius = 300,
+            segment_count = 25,   # Long enough to span the screen
+            spacing = 150,
+            max_health = 300,
             color = (255, 80, 110),
+            world = world,
+            contact_damage = 6,
+            contact_force = 500,
         )
         self.points = 2500
         self.enraged = False
@@ -134,3 +163,105 @@ class BossWorm(SpaceWorm):
             self.enraged = True
             self.color = (255, 30, 30)
             self.velocity *= WORMRAGE_MULT
+            self.contact_damage *= WORMRAGE_MULT
+
+
+class WormBossFight(BossFight):
+    def __init__(self, camera, sequence, world):
+        super().__init__(camera, sequence)
+        self.world = world
+        self.attack_step = "TELEGRAPH"
+        self.step_timer = 0.0
+        self.charge_start = pygame.Vector2(0, 0)
+        self.charge_dir = pygame.Vector2(1, 0)
+
+    def change_phase(self, new_phase):
+        super().change_phase(new_phase)
+        if new_phase is BossPhase.FIGHT:
+            self.attack_step = "TELEGRAPH"
+            self.step_timer = 0.0
+            self._start_next_telegraph()
+
+    def update_fight(self, dt):
+        self.step_timer += dt
+
+        if self.boss.health <= self.boss.max_health * 0.5 and not self.boss.enraged:
+            self.boss.enrage()
+
+        if self.attack_step == "TELEGRAPH":
+            self.ally.update(dt)
+            teleport_delay = ALLY_TELE_DELAY // 2 if self.boss.enraged else ALLY_TELE_DELAY
+            if self.step_timer >= teleport_delay:
+                self._teleport_ally_away()
+                self._launch_boss_charge()
+                self.attack_step = "CHARGE"
+                self.step_timer = 0.0
+
+        elif self.attack_step == "CHARGE":
+            self.boss.update(dt)
+            if self._boss_cleared_screen():
+                self._start_next_telegraph()
+                self.attack_step = "TELEGRAPH"
+                self.step_timer = 0.0
+
+    def _pick_edge_line(self):
+        margin = 60
+        edge = random.choice(["TOP", "BOTTOM", "LEFT", "RIGHT"])
+
+        if edge == "TOP":
+            start = pygame.Vector2(random.uniform(0, self.world.width), -margin)
+        elif edge == "BOTTOM":
+            start = pygame.Vector2(random.uniform(0, self.world.width), self.world.height + margin)
+        elif edge == "LEFT":
+            start = pygame.Vector2(-margin, random.uniform(0, self.world.height))
+        else:  # RIGHT
+            start = pygame.Vector2(self.world.width + margin, random.uniform(0, self.world.height))
+
+        # aim at player
+        direction = self.player.position - start
+        if direction.length() == 0:
+            direction = pygame.Vector2(1, 0)   # fallback
+
+        return start, direction.normalize()
+
+    def _start_next_telegraph(self):
+        # Pick a random edge and aim at the player's current position
+        self.charge_start, self.charge_dir = self._pick_edge_line()
+        
+        speed = ALLY_SPEED * (WORMRAGE_MULT if self.boss.enraged else 1.0)
+        self.ally.launch_charge(self.charge_start, self.charge_dir, speed)
+
+    def _teleport_ally_away(self):
+        # 1. Stop it from moving
+        self.ally.velocity = pygame.Vector2(0, 0)
+        
+        # 2. Move its head and all segments far off-screen
+        park_pos = pygame.Vector2(-2000, -2000)
+        self.ally.position.update(park_pos)
+        for seg in self.ally.segments:
+            seg.position.update(park_pos)
+
+    def _launch_boss_charge(self):
+        speed = BOSS_WORM_SPEED * (WORMRAGE_MULT if self.boss.enraged else 1.0)
+        
+        # Uses the EXACT same start and direction the ally just used!
+        self.boss.launch_charge(self.charge_start, self.charge_dir, speed)
+
+
+    def _boss_cleared_screen(self):
+        tail = self.boss.segments[-1]
+        margin = 500
+
+        # check if tail is outside arena bounds
+        outside = (
+            tail.position.x < -margin
+            or tail.position.x > self.world.width + margin
+            or tail.position.y < -margin
+            or tail.position.y > self.world.height + margin
+        )
+
+        # also check if tail is moving away from center
+        center = pygame.Vector2(self.world.width / 2, self.world.height / 2)
+        moving_away = (tail.position - center).dot(self.boss.velocity) > 0 # (a positive dot product means the tail is past the center and heading outward, not still waiting outside the starting gate!)
+
+        return outside and moving_away
