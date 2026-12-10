@@ -55,12 +55,12 @@ class BossFight():
         elif new_phase is BossPhase.RESOLVE:
             self.sequence.start(STEPS["boss_resolve"], self.player)
         elif new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS["boss_outro" + self.outcome()], self.player)
+            self.sequence.start(STEPS["boss_outro" + "_" + self.outcome()], self.player)
 
     def can_interact(self):
         return (self.phase is BossPhase.INSPECT
                 and self.ally is not None
-                and self.ally.check_proximity(self.player.position))
+                and self.ally.player_in_range)
 
     def interact(self):
         if self.can_interact():
@@ -73,10 +73,6 @@ class BossFight():
         if self.phase is BossPhase.INSPECT:
             self.ally.check_proximity(self.player.position)
 
-        if self.phase is BossPhase.INSPECT:
-            # wait for dialouge and camera
-            if self.sequence.active:
-                self.change_phase(BossPhase.INITIATE)
             
         elif self.phase is BossPhase.INITIATE:
             # Boss intro animation and ToDo: boss namecard

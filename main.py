@@ -463,6 +463,12 @@ def main():
                         player.position = pygame.Vector2(world.width / 2, world.height / 2)
                         player.velocity = pygame.Vector2(0, 0)
                         portal.kill()  # remove the portal from the world
+                        # clear leftover map cluuter once on transition (instead of every frame)
+                        
+                        for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
+                            for sprite in group:
+                                sprite.kill()
+
                         game_state = GameState.BOSS_PREP
                     elif boss_choice_refuse.is_clicked(event):
                         # player chose to stay in the normal world and goes back to PLAYING state and resets the portal cooldown
@@ -480,9 +486,6 @@ def main():
                         barry_panel.close_panel()
                         harry_panel.auto_timer = 0.0
                         barry_panel.auto_timer = 0.0
-                        # clear leftover map cluuter once on transition (instead of every frame)
-                        for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
-                            group.empty()
 
                         # spawn the boss and ally
                         ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4)
@@ -504,6 +507,8 @@ def main():
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_f:
                         # Checks if in INSPECT phase and close enough to ally_worm -> starts INITIATE!
                         boss_fight_manager.interact()
+
+                
 
                 #------------------------ keyboard ---------------------------
 
@@ -734,7 +739,8 @@ def main():
                 boss_fight_manager.draw(screen)
 
                 if sequence.active:
-                    push_state(GameState.TUTORIAL)
+                    if state_stack == [] or state_stack[-1] is not GameState.TUTORIAL:
+                        push_state(GameState.TUTORIAL)
 
 
             #----------------------------- PLAYING -------------------------------
@@ -845,6 +851,8 @@ def main():
                         if shot.can_hit(cluster) and shot.collides_with(cluster):
                             log_event("cluster_hit")
                             result = resolve_hit(shot, cluster)
+                            if result.outcome is HitOutcome.BLOCKED:
+                                audio.play(f"blocked_shot_{random.randint(1, 3)}")
                             score_keeper.add_points(result.points)
                             break
 
@@ -913,6 +921,10 @@ def main():
                         if shot.can_hit(obj) and shot.collides_with(obj):
                             log_event("asteroid_shot")
                             result = resolve_hit(shot, obj)
+                            if result.outcome is HitOutcome.CHIPPED:
+                                audio.play(f"asteroid_chipped_{random.randint(1, 3)}")
+                            if result.outcome is HitOutcome.DESTROYED:
+                                audio.play("asteroid_break_apart")
                             score_keeper.add_points(result.points)
                             if shot.kind is HitKind.LASER:
                                 event_triggered("laser")

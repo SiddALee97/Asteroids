@@ -26,6 +26,13 @@ SOUNDS = {
     "scrap_9": ("assets/audio/sfx/scrap_9.wav", 1.0),
     "scrap_10": ("assets/audio/sfx/scrap_10.wav", 1.0),
     "scrap_11": ("assets/audio/sfx/scrap_11.wav", 1.0),
+    "blocked_shot_1": ("assets/audio/sfx/blocked_shot_1.wav", 2.0),
+    "blocked_shot_2": ("assets/audio/sfx/blocked_shot_2.wav", 2.0),
+    "blocked_shot_3": ("assets/audio/sfx/blocked_shot_3.wav", 2.0),
+    "asteroid_chipped_1": ("assets/audio/sfx/asteroid_chipped_1.wav", 1.0),
+    "asteroid_chipped_2": ("assets/audio/sfx/asteroid_chipped_2.wav", 1.0),
+    "asteroid_chipped_3": ("assets/audio/sfx/asteroid_chipped_3.wav", 1.0),
+    "asteroid_break_apart": ("assets/audio/sfx/asteroid_break_apart.wav", 2.0),
 }
 
 menu_playlist = [
