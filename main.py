@@ -715,22 +715,12 @@ def main():
                     updatable.update(dt)                # updates player and player shots
                     boss_fight_manager.update(dt)       # manages boss stages
 
-                    
-                    if boss_fight_manager.phase is BossPhase.FIGHT and boss_fight_manager.boss is not None:
-                        # shot collision with boss
-                        for shot in shots:
-                            if shot.can_hit(boss_fight_manager.boss) and shot.collides_with(boss_fight_manager.boss):
-                                result = resolve_hit(shot, boss_fight_manager.boss)
-                                score_keeper.add_points(result.points)
-                                break
-
-                        # boss collision with player
-                        if boss_fight_manager.boss.collides_with_player(player) and not debug.god_mode:
-                            resolve_hit(boss_fight_manager.boss, player)
 
                     # check if boss encounter is finished
                     if not boss_fight_manager.active:
                         # ToDo read boss_fight_manager flags to reconfigure next rounds ship
+                        world.reset_base()
+                        camera.fit_world(speed=1.5)
                         game_state = GameState.PLAYING
 
                 boss_fight_manager.draw(screen)
@@ -741,14 +731,37 @@ def main():
 
                 if boss_fight_manager.phase is BossPhase.FIGHT:
                     active_worms = [w for w in (boss_fight_manager.boss, boss_fight_manager.ally) if w is not None and w.health > 0]
-                    
+
                     for worm in active_worms:
                         for shot in shots:
                             if shot.can_hit(worm) and worm.collides_with(shot):
                                 result = resolve_hit(shot, worm)
                                 score_keeper.add_points(result.points)
                                 break
+                        # skip collision if grav dash
+                        if player.dash_state is DashState.DASHING and player.dash_gravitron:
+                            continue
+                        if worm.collides_with_player(player) and not debug.god_mode:
+                            result = resolve_hit(worm, player)
 
+                            if result.outcome is HitOutcome.NOTHING:      # player i frames active
+                                continue
+
+                            if result.outcome is HitOutcome.CHIPPED:
+                                log_event("player_hit")
+                                audio.play("player_hit")
+                                kick_hud(player.position - worm.position)
+
+                            elif result.outcome is HitOutcome.DESTROYED:
+                                log_event("player_destroyed")
+                                Explosion(player.position)
+                                audio.play("player_death")
+                                kick_hud(player.position - worm.position)
+                                player.kill()
+                                game_state = GameState.GAME_OVER
+                                break
+
+                            
             #----------------------------- PLAYING -------------------------------
             elif game_state is GameState.PLAYING:
 

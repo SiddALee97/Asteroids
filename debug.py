@@ -43,7 +43,7 @@ class Debug:
             self.visible = not self.visible
             return
         # hotkeys only work when overlay is on (besides f1 obviously)
-        if not self.visible or game_state is not GameState.PLAYING or player is None:
+        if not self.visible or game_state not in (GameState.PLAYING, GameState.BOSS) or player is None:
             return
 
         k = event.key

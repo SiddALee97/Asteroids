@@ -163,7 +163,7 @@ class BossWorm(SpaceWorm):
             self.enraged = True
             self.color = (255, 30, 30)
             self.velocity *= WORMRAGE_MULT
-            self.contact_damage *= WORMRAGE_MULT
+            self.contact_damage = int(self.contact_damage * WORMRAGE_MULT)
 
 
 class WormBossFight(BossFight):
@@ -190,7 +190,7 @@ class WormBossFight(BossFight):
 
         if self.attack_step == "TELEGRAPH":
             self.ally.update(dt)
-            teleport_delay = ALLY_TELE_DELAY // 2 if self.boss.enraged else ALLY_TELE_DELAY
+            teleport_delay = ALLY_TELE_DELAY / 2 if self.boss.enraged else ALLY_TELE_DELAY
             if self.step_timer >= teleport_delay:
                 self._teleport_ally_away()
                 self._launch_boss_charge()
