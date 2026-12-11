@@ -74,15 +74,20 @@ STEPS = {
         Beat("barry", "BARRY: Hmmm.", key="portal_spawned"),
     ],
     "boss_contact": [
-        Beat("barry", "BARRY: I don't have a good feeling about this.", zoom = 3, key = "boss_contact"),
+        Beat("barry", "BARRY: What is this weird worm-like creature.", zoom = 3, key = "boss_contact"),
     ],
     "boss_resolve": [
-        Beat("barry", "BARRY: I think its finally dead.", zoom = 3, key = "boss_resolve"),
+        Beat("harry", "HARRY: I think its finally dead B!", zoom = 3, key = "boss_resolve"),
+        Beat("barry", "BARRY: Yea it's definitely dead.", zoom = 3, key = "boss_resolve"),
     ],
     "boss_outro": [
         Beat("harry", "HARRY: Damn B! That was intense. I've never seen anything like that before. I can't believe we made it out in one piece.", zoom = 3, key = "boss_outro"),
         Beat("barry", "BARRY: Yea that was pretty close.", zoom = 3, key = "boss_outro"),
     ],
+    "allyworm_executed": [
+        Beat("harry", "HARRY: Damn B that was kind of messed up don't you think.", zoom = 3, key = "allyworm_executed"),
+        Beat("barry", "BARRY: We had no idea what that thing was. Better to be safe than sorry.", zoom = 3, key = "allyworm_executed"),
+    ]
 }
 
 pending = []

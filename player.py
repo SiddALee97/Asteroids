@@ -103,7 +103,7 @@ class Player(CircleShape):
             self.levels[slot.key] = 0
 
         # testing 
-        
+        self.levels["ABILITY"] = 1
 
         # player dash state
         self.dash_state = DashState.READY 
@@ -122,6 +122,8 @@ class Player(CircleShape):
         self.dash_lands_inside = False
 
         self.last_position = self.position.copy()
+
+        self.input_locked = False
 
 
     def try_interact(self, interactables, sequence):
@@ -334,16 +336,16 @@ class Player(CircleShape):
         self.dash_preview, self.dash_lands_inside = self.plan_dash(direction, asteroids)
 
     def update(self, dt: float) -> None:
-        keys = pygame.key.get_pressed()
+            #------------- Timers & Cooldowns (always run) ----------------------
         # tick every cd here so main.py() doesn't need player.cdt -= dt
         self.cdt -= dt
         self.last_position = self.position.copy()
-
         # invulnerability timer
         self.invulnerability_timer = max(0.0, self.invulnerability_timer - dt)
-
-        # dash update logic
+        # game time for dash logic
         self.game_time += dt
+
+
         if self.dash_state is DashState.DASHING:
             self.dash_timer += dt
             t = min(1.0, self.dash_timer / DASH_TIME)
@@ -370,27 +372,54 @@ class Player(CircleShape):
         elif self.since_shot >= CANNON_COOL_DELAY:
             self.heat = max(0.0, self.heat - CANNON_COOL_RATE * dt)
 
-        # handle input for movement and shooting
-        if keys[pygame.K_a]:
-            self.rotate(-dt)
-        if keys[pygame.K_d]:
-            self.rotate(dt)
-        w_down = keys[pygame.K_w]
-        if w_down and not self.w_was_down:
-            self.thruster_state = Thruster.STARTUP
-            self.thruster_frame = 0
-            self.thruster_timer = 0.0
-        elif not w_down and self.w_was_down:
-            self.thruster_state = Thruster.SHUTDOWN
-            self.thruster_frame = 0
-            self.thruster_timer = 0.0
-        self.w_was_down = w_down
-        self.update_thruster(dt)
-        if keys[pygame.K_w]:
-            self.move(dt)
+        if not self.input_locked:
+            #------------------ PLAYER Controls (when input is not locked) ---------------
+            keys = pygame.key.get_pressed()
+            # handle input for movement and shooting
+            if keys[pygame.K_a]:
+                self.rotate(-dt)
+            if keys[pygame.K_d]:
+                self.rotate(dt)
 
-        if keys[pygame.K_s]:
-            self.move_backward(-dt) 
+            w_down = keys[pygame.K_w] and not self.input_locked
+            if w_down and not self.w_was_down:
+                self.thruster_state = Thruster.STARTUP
+                self.thruster_frame = 0
+                self.thruster_timer = 0.0
+            elif not w_down and self.w_was_down:
+                self.thruster_state = Thruster.SHUTDOWN
+                self.thruster_frame = 0
+                self.thruster_timer = 0.0
+            self.w_was_down = w_down
+            self.update_thruster(dt)
+            
+
+            if keys[pygame.K_w]:
+                self.move(dt)
+
+            if keys[pygame.K_s]:
+                self.move_backward(-dt) 
+
+
+
+            # 3. update aim based on mouse position
+            self.update_aim(dt)
+
+            if keys[pygame.K_SPACE] and self.cdt <= 0:
+                    if self.heat >= 1.0:
+                        self.overheated = True
+                    if not self.overheated:    
+                        self.cdt = max(0.08, self.shoot_cooldown)
+                        self.fire_parallel(self.levels["MULTISHOT"] + 1)
+                        self.heat = min(1.0, self.heat + CANNON_HEAT_PER_SHOT)
+                        self.since_shot = 0.0
+
+            # time to add some more weapon buttons!
+            if keys[pygame.K_q]:
+                self.try_fire("SHOCKWAVE", self.fire_shockwave, SHOCKWAVE_COOLDOWN_MULT)
+            if keys[pygame.K_e] or pygame.mouse.get_pressed()[0] and not mouse_over_panel(viewport.mouse_pos()):  # left mouse button (a held commence click could fire on frame 1 if the laser is unlocked)
+                self.try_fire("LASER", self.fire_laser, LASER_COOLDOWN_MULT)
+
 
         if self.dash_state is not DashState.DASHING:
             # new momentum code
@@ -402,26 +431,6 @@ class Player(CircleShape):
 
                     # no more screen wrapping! time for soft border!
             world.pull_inside(self, dt, margin=60, strength=15)
-
-        # 3. update aim based on mouse position
-        self.update_aim(dt)
-
-        if keys[pygame.K_SPACE] and self.cdt <= 0:
-                if self.heat >= 1.0:
-                    self.overheated = True
-                if not self.overheated:    
-                    self.cdt = max(0.08, self.shoot_cooldown)
-                    self.fire_parallel(self.levels["MULTISHOT"] + 1)
-                    self.heat = min(1.0, self.heat + CANNON_HEAT_PER_SHOT)
-                    self.since_shot = 0.0
-
-        # time to add some more weapon buttons!
-        if keys[pygame.K_q]:
-            self.try_fire("SHOCKWAVE", self.fire_shockwave, SHOCKWAVE_COOLDOWN_MULT)
-        if keys[pygame.K_e] or pygame.mouse.get_pressed()[0] and not mouse_over_panel(viewport.mouse_pos()):  # left mouse button (a held commence click could fire on frame 1 if the laser is unlocked)
-            self.try_fire("LASER", self.fire_laser, LASER_COOLDOWN_MULT)
-
-
 
     def grav_dash(self, dt):
         direction = pygame.Vector2(0, 1).rotate(self.rotation)

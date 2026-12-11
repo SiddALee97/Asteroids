@@ -34,8 +34,9 @@ class BossFight():
         self.player = player
         self.ally = ally
         self.boss = boss
-        self.flags = {"ally_died": False, "boss_died": False, "boss_first": None}
+        self.flags = {"ally_died_first": False, "ally_killed": False,}
         self.change_phase(BossPhase.INSPECT)
+        
 
     def end(self):
         self.boss = None
@@ -46,37 +47,53 @@ class BossFight():
     def change_phase(self, new_phase):
         self.phase = new_phase
         self.phase_timer = 0.0
+
+            # lock player input for cutscenes and animations
+        if self.player is not None:
+            self.player.input_locked = (new_phase in (BossPhase.INITIATE, BossPhase.OUTRO))
+                
         if self.ally is not None:
             self.ally.can_interact = (new_phase is BossPhase.INSPECT)
         if new_phase is BossPhase.INITIATE:
             self.sequence.start(STEPS["boss_contact"], self.player)
-        elif new_phase is BossPhase.RESOLVE:
-            self.sequence.start(STEPS["boss_resolve"], self.player)
         elif new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS[self.outcome()], self.player)
+            self.sequence.start(STEPS["boss_outro"], self.player)
 
+    
     def can_interact(self):
-        return (self.phase is BossPhase.INSPECT
-                and self.ally is not None
-                and self.ally.player_in_range)
+        valid_phase = self.phase in (BossPhase.INSPECT, BossPhase.RESOLVE)
+        return (
+            valid_phase
+            and self.ally is not None
+            and self.ally.health > 0
+            and self.ally.player_in_range
+        )
 
     def interact(self):
-        if self.can_interact():
+        if not self.can_interact():
+            return
+        if self.phase is BossPhase.INSPECT:
             self.change_phase(BossPhase.INITIATE)
+        elif self.phase is BossPhase.RESOLVE:
+            self.flags["ally_died"] = False
+            self.change_phase(BossPhase.OUTRO)
+
 
     def update(self, dt):
         if not self.active or self.sequence.active:
             return
 
         if self.phase is BossPhase.INSPECT:
-            self.ally.check_proximity(self.player.position)
+            if self.ally is not None:
+                self.ally.check_proximity(self.player.position)
+            self.update_inspect(dt)
 
             
         elif self.phase is BossPhase.INITIATE:
             # Boss intro animation and ToDo: boss namecard
-            #self.boss.intro_anim(dt)
-            #if self.boss.intro_done:
-            self.change_phase(BossPhase.FIGHT)
+            self.update_intro(dt)
+            if self.boss.intro_done:
+                self.change_phase(BossPhase.FIGHT)
 
         elif self.phase is BossPhase.FIGHT:
             self.phase_timer += dt
@@ -87,10 +104,8 @@ class BossFight():
                 self.change_phase(BossPhase.RESOLVE)
 
         elif self.phase is BossPhase.RESOLVE:
-            # player makes their final choice and still has control before outro dialouge
-            self.boss.death_anim(dt)
-            if self.boss.done:
-                self.change_phase(BossPhase.OUTRO)
+            self.update_resolve(dt)
+
 
         elif self.phase is BossPhase.OUTRO:
             # wait for outro dialouge then clean up
@@ -101,13 +116,25 @@ class BossFight():
         # subclass overrides
         pass
 
+    def update_intro(self, dt):
+        # subclass overrides
+        pass
+
+    def update_inspect(self, dt):
+        # subclass overrides
+        pass
+
+    def update_resolve(self, dt):
+        # subclass overrides
+        pass
+
     def draw(self, screen):
         if not self.active or self.boss is None:
             return
         if self.ally is not None and self.ally.health > 0:
             self.ally.draw(screen)
             self.ally.draw_prompt(screen)
-        if self.boss is not None:
+        if self.boss is not None and not getattr(self.boss, "done", False):
             self.boss.draw(screen)
 
     def outcome(self):

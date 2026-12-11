@@ -357,9 +357,9 @@ def main():
                     audio.next_track()
                     
 
-                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.KEYDOWN and event.key == pygame.K_LSHIFT:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and not player.input_locked and event.type == pygame.KEYDOWN and event.key == pygame.K_LSHIFT:
                     player.try_dash()
-                if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                if game_state in (GameState.PLAYING, GameState.BOSS) and not player.input_locked and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     player.press_mod()
                     if player.levels["ABILITY"] > 0:
                         event_triggered("dash_preview")
@@ -556,7 +556,7 @@ def main():
                         if event.key == pygame.K_ESCAPE:
                             sequence.skip()
    
-                    if game_state == GameState.PLAYING:
+                    if game_state in (GameState.PLAYING, GameState.BOSS) and not player.input_locked:
 
                         if event.key == pygame.K_f:
                             result = player.try_interact(interactables, sequence)
@@ -605,6 +605,8 @@ def main():
             for obj in drawable:
                 obj.draw(screen)
             screen.set_clip(None)
+
+            boss_fight_manager.draw(screen)
 
             # draw hitboxes (debug)
             if debug.show_hitboxes:                         # F10 overlay
@@ -721,15 +723,16 @@ def main():
                         # ToDo read boss_fight_manager flags to reconfigure next rounds ship
                         world.reset_base()
                         camera.fit_world(speed=1.5)
+                        player.input_locked = False
                         game_state = GameState.PLAYING
 
-                boss_fight_manager.draw(screen)
+                
 
                 if sequence.active:
                     if state_stack == [] or state_stack[-1] is not GameState.TUTORIAL:
                         push_state(GameState.TUTORIAL)
 
-                if boss_fight_manager.phase is BossPhase.FIGHT:
+                if boss_fight_manager.phase in (BossPhase.FIGHT, BossPhase.RESOLVE):
                     active_worms = [w for w in (boss_fight_manager.boss, boss_fight_manager.ally) if w is not None and w.health > 0]
 
                     for worm in active_worms:
@@ -761,7 +764,7 @@ def main():
                                 game_state = GameState.GAME_OVER
                                 break
 
-                            
+
             #----------------------------- PLAYING -------------------------------
             elif game_state is GameState.PLAYING:
 
