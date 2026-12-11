@@ -372,6 +372,14 @@ class Player(CircleShape):
         elif self.since_shot >= CANNON_COOL_DELAY:
             self.heat = max(0.0, self.heat - CANNON_COOL_RATE * dt)
 
+
+        # on lock
+        if self.input_locked:
+            self.w_was_down = False
+            if self.thruster_state is not Thruster.OFF:
+                self.thruster_state = Thruster.SHUTDOWN
+
+
         if not self.input_locked:
             #------------------ PLAYER Controls (when input is not locked) ---------------
             keys = pygame.key.get_pressed()
@@ -391,15 +399,12 @@ class Player(CircleShape):
                 self.thruster_frame = 0
                 self.thruster_timer = 0.0
             self.w_was_down = w_down
-            self.update_thruster(dt)
             
-
             if keys[pygame.K_w]:
                 self.move(dt)
 
             if keys[pygame.K_s]:
                 self.move_backward(-dt) 
-
 
 
             # 3. update aim based on mouse position
@@ -419,6 +424,10 @@ class Player(CircleShape):
                 self.try_fire("SHOCKWAVE", self.fire_shockwave, SHOCKWAVE_COOLDOWN_MULT)
             if keys[pygame.K_e] or pygame.mouse.get_pressed()[0] and not mouse_over_panel(viewport.mouse_pos()):  # left mouse button (a held commence click could fire on frame 1 if the laser is unlocked)
                 self.try_fire("LASER", self.fire_laser, LASER_COOLDOWN_MULT)
+
+
+        # always update
+        self.update_thruster(dt)           
 
 
         if self.dash_state is not DashState.DASHING:

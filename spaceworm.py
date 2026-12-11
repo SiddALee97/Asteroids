@@ -23,7 +23,7 @@ class WormSegment(CircleShape):
 class SpaceWorm(CircleShape):
     # reusable segmented work class. can be small (baby/horde) or huge (boss)
 
-    def __init__(self, x, y, head_radius = 14, segment_count = 4, spacing = 16, max_health = 10, color = (120, 255, 160), contact_damage = 3, contact_force = 100, **kwargs):
+    def __init__(self, x, y, head_radius = 14, segment_count = 4, spacing = 16, max_health = 10, color = (120, 255, 160), contact_damage = 3, contact_force = 100, world = None, **kwargs):
         super().__init__(x, y, head_radius, **kwargs)
         self.max_health = max_health
         self.health = max_health
@@ -174,7 +174,7 @@ class BossWorm(SpaceWorm):
             head_radius = 300,
             segment_count = 25,   # Long enough to span the screen
             spacing = 150,
-            max_health = 300,
+            max_health = 500,
             color = (255, 206, 27),
             world = world,
             contact_damage = 6,
@@ -322,7 +322,7 @@ class WormBossFight(BossFight):
     def update_fight(self, dt):
         self.step_timer += dt
 
-        if self.boss.health <= self.boss.max_health * 0.5 and not self.boss.enraged:
+        if self.boss.health <= self.boss.max_health * 0.2 and not self.boss.enraged:
             self.boss.enrage()
 
         if self.attack_step == "TELEGRAPH":

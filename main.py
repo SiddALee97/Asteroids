@@ -143,6 +143,8 @@ def main():
         pending.clear()
         player_in_range = False
         portal_spawned = False
+        field.active = True
+        boss_fight_manager.end()
 
     def new_game():
         clear_map()
