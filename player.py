@@ -103,7 +103,7 @@ class Player(CircleShape):
             self.levels[slot.key] = 0
 
         # testing 
-        self.levels["ABILITY"] = 1
+        #self.levels["ABILITY"] = 1
 
         # player dash state
         self.dash_state = DashState.READY 

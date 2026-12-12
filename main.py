@@ -726,6 +726,8 @@ def main():
                         world.reset_base()
                         camera.fit_world(speed=1.5)
                         player.input_locked = False
+                        field.active = True
+                        field.enable_dynamic_modes()
                         game_state = GameState.PLAYING
 
                 
@@ -781,7 +783,7 @@ def main():
                     field.spawn_timer = 0
 
                 updatable.update(dt)
-                field.update(dt, player)
+                field.update(dt, player, asteroids)
                 player.dash_graze(asteroids)
                 player.update_dash_preview(asteroids)
                 update_hud(dt, player)                      # spring sway and shake targets
@@ -829,6 +831,7 @@ def main():
                 if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
                     portal_spawned = True
                     event_triggered("portal_spawned")
+                    field.enable_dynamic_modes()
                     Portal(random.uniform(0, world.width), random.uniform(0, world.height))
                     portal_timer = 0.0
 

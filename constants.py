@@ -197,7 +197,7 @@ GRAV_DASH_LAND_BUFFER = 24
 DASH_FLASH_TIME = 0.6
 
 #----------------------- BOSS CONSTANTS -----------------------#
-PORTAL_MIN_SPAWN_TIME = 240                     # seconds before the first portal can spawn
+PORTAL_MIN_SPAWN_TIME = 210                     # seconds before the first portal can spawn
 PORTAL_MIN_UPGRADES = 3                        # min upgrades sum before the first portal can spawn
 PORTAL_LIFETIME = 30.0                          # seconds before the portal closes
 PORTAL_RADIUS = 100                             # radius of the portal
