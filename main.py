@@ -6,6 +6,9 @@ if sys.platform != "win32":                         # only run pulse audio when 
     os.environ["SDL_AUDIODRIVER"] = "pulseaudio"   
 import random
 import pygame
+import datetime
+import traceback
+
 
 #-------- game systems ---------
 import audio
@@ -72,6 +75,33 @@ def draw_reticle(screen, pos):
         return
     center = (int(pos[0]), int(pos[1]))
     pygame.draw.circle(screen, "white", center, 8, 1)
+
+
+crash_context = {
+    "state": "STARTING",
+    "stack": [],
+    "asteroids": 0,
+    "player_pos": (0, 0),
+    "panels_open": False,
+}
+def log_crash(exc_type, exc_value, exc_tb):
+  # Read existing logs if the file already exists
+  old_logs = ""
+  if os.path.exists("crash_log.txt"):
+    with open("crash_log.txt", "r") as f:
+      old_logs = f.read()
+
+  # Write the newest crash at the very top, followed by old logs
+  with open("crash_log.txt", "w") as f:
+    f.write(
+        f"==================== CRASH AT {datetime.datetime.now()}"
+        " ====================\n"
+    )
+    f.write(f"Game Context: {crash_context}\n\n")
+    traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
+    f.write("\n" + old_logs)
+
+  sys.__excepthook__(exc_type, exc_value, exc_tb)
 
     
 def main():
@@ -353,6 +383,15 @@ def main():
     #============================ MAIN LOOP ===================================
     while True:
             log_state()
+            crash_context["state"] = game_state.name
+            crash_context["stack"] = [s.name for s in state_stack]
+            crash_context["asteroids"] = len(asteroids)
+            crash_context["panels_open"] = harry_panel.state and barry_panel.state
+
+            if player is not None:
+                crash_context["player_pos"] = (int(player.position.x), int(player.position.y))
+            else:
+                crash_context["player_pos"] = None
             
 
             #======================== EVENT HANDLING ======================
@@ -672,11 +711,12 @@ def main():
                     boss_fight_manager.draw(screen)
                 
                 if not sequence.active and sequence.dim_alpha < 1:
-                    harry_panel.close_panel()
-                    barry_panel.close_panel()
                     harry_panel.auto_timer = 0
                     barry_panel.auto_timer = 0
                     pop_state()
+                    if not sequence.keep_panel_open:
+                        harry_panel.close_panel()
+                        barry_panel.close_panel()
                     
 
             #---------------------------- BOSS CHOICE -------------------------------

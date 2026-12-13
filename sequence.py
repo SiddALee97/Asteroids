@@ -10,6 +10,7 @@ class Beat:
     speaker : str                   # harry barry or a cutscene etc.
     text : str                      
     open_panel : bool = False       # tutorial will change it to slide out
+    keep_open : bool = False        # leaves panel open after beat
     highlight : tuple | None = None # tutorial: rect to point at
     zoom : float | None = None      # camera zoom mult on ship         
     dim : float = BEAT_DIM          # overlay dim strength
@@ -29,6 +30,7 @@ class Sequence:
         self.camera = camera
         self.player = None
         self.released_hints = []
+        self.keep_panel_open = False
 
     @property
     def waiting(self):
@@ -43,6 +45,7 @@ class Sequence:
         return self.current is not None
 
     def start(self, beats, player = None):
+        self.keep_panel_open = False
         if player is not None:
             self.player = player
         for beat in beats:
@@ -61,6 +64,7 @@ class Sequence:
             return
         self.current = self.queue.pop(0)
         self.dim_target = self.current.dim
+        self.keep_panel_open = self.current.keep_open
         if self.current.zoom is not None and self.player is not None:
             self.camera.focus(self.player.position, self.current.zoom)
         side = 1 if self.current.speaker == "harry" else -1

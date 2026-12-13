@@ -13,7 +13,7 @@ STEPS = {
         Beat("harry", "HARRY: Yo Barry whats good with these panels again man.", zoom = 2.0, key = "open_panel"),
         Beat("barry", "BARRY: ...", zoom = 2.0, key = "open_panel"),
         Beat("barry", "BARRY: If you click blinky light ship get better.", zoom = 2.0, key = "open_panel"),
-        Beat("harry", "HARRY: Oh word?!", zoom = 2.0, hint = "panels", key = "open_panel"),
+        Beat("harry", "HARRY: Oh word?!", zoom = 2.0, hint = "panels", keep_open = True, key = "open_panel"),
     ],
     "harry_panel": [
         Beat("harry", "HARRY: Woah this is totally retro!", zoom = 2.0, key = "harry_panel"),
@@ -21,7 +21,7 @@ STEPS = {
         Beat("harry", "HARRY: Yo Barry whats good with these panels again man.", zoom = 2.0, key = "open_panel"),
         Beat("barry", "BARRY: ...", zoom = 2.0, key = "open_panel"),
         Beat("barry", "BARRY: If you click blinky light ship get better.", zoom = 2.0, key = "open_panel"),
-        Beat("harry", "HARRY: Oh word?!", zoom = 2.0, hint = "panels", key = "open_panel"),
+        Beat("harry", "HARRY: Oh word?!", zoom = 2.0, hint = "panels", keep_open = True, key = "open_panel"),
     ],
     "first_dash": [
         Beat("harry", "HARRY: DAMN B! Yo give me some warning before you move like that.", key = "first_dash"),
@@ -51,7 +51,7 @@ STEPS = {
         Beat("barry", "BARRY: Just as I thought the ship will spend the resources we collect if we don't do it quick enough.", key = "auto_buy"),
         Beat("harry", "HARRY: That's kind of whack. Does the ship think we are stupid or something.", key = "auto_buy"),
         Beat("barry", "BARRY: I'm sure that's what that auto light indicates. It's probably a toggle.", key = "auto_buy"),
-        Beat("harry", "HARRY: Oh tight!", key = "auto_buy"),
+        Beat("harry", "HARRY: Oh tight!", keep_open = True, hint = "panels", key = "auto_buy"),
     ],
     "cannon_heat": [
         Beat("harry", "HARRY: Yo the cannon stopped working B!", key = "cannon_heat"),

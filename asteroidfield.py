@@ -190,7 +190,7 @@ class AsteroidField(pygame.sprite.Sprite):
         anchor_pos = edge[1](random.uniform(0.15, 0.85))
         base_vel = edge[0].rotate(random.randint(-25, 25)) * random.randint(55, 85)
 
-        for _ in range(random.randint(4, 5)):
+        for _ in range(random.randint(4, 10)):
             offset = pygame.Vector2(random.uniform(-70, 70), random.uniform(-70, 70))
             vel_jitter = base_vel.rotate(random.uniform(-8, 8)) * random.uniform(0.9, 1.1)
             tier = random.randint(0, ASTEROID_SPAWN_TIERS - 1)

@@ -61,7 +61,12 @@ class SpaceWorm(CircleShape):
     def launch_charge(self, start_pos: pygame.Vector2, direction: pygame.Vector2, speed: float):
         # place the entire worm off screen along the charge line and launch
         self.position.update(start_pos)
-        dir_norm = direction.normalize()
+
+        if direction.length_squared() > 0:
+            dir_norm = direction.normalize()
+        else:
+            dir_norm = pygame.Vector(1, 0)
+
         self.velocity = dir_norm * speed
 
         # line up all segments
