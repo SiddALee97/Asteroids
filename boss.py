@@ -53,11 +53,8 @@ class BossFight():
             self.player.input_locked = (new_phase in (BossPhase.INITIATE, BossPhase.OUTRO))
                 
         if self.ally is not None:
-            self.ally.can_interact = (new_phase is BossPhase.INSPECT)
-        if new_phase is BossPhase.INITIATE:
-            self.sequence.start(STEPS["boss_contact"], self.player)
-        elif new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS["boss_outro"], self.player)
+            self.ally.can_interact = (new_phase in (BossPhase.INSPECT, BossPhase.RESOLVE))
+
 
     
     def can_interact(self):

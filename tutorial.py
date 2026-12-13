@@ -75,10 +75,14 @@ STEPS = {
     ],
     "boss_contact": [
         Beat("barry", "BARRY: What is this weird worm-like creature.", zoom = 3, key = None),
+        Beat("harry", "HARRY: I don't know but I like its groove.", zoom = 3, key = None),
+        Beat("barry", "BARRY: Well we should probably keep an eye on it.", zoom = 3, key = None),
+        Beat("barry", "BARRY: Wait something big just randomly appeared on the radar.", zoom = 3, key = None),
     ],
     "boss_resolve": [
         Beat("harry", "HARRY: I think its finally dead B!", zoom = 3, key = None),
         Beat("barry", "BARRY: Yea it's definitely dead.", zoom = 3, key = None),
+        Beat("harry", "HARRY: Did the little funky guy die too?", zoom = 3, key = None),
     ],
     "boss_outro": [
         Beat("harry", "HARRY: Damn B! That was intense. I've never seen anything like that before. I can't believe we made it out in one piece.", zoom = 3, key = "boss_outro"),

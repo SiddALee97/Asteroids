@@ -338,6 +338,11 @@ def main():
     pause_resume = Button(center_x, center_y - 60, btn_width, btn_height, "Resume", font, "darkgray", "cyan")
     pause_buttons = [pause_m, pause_settings_button, pause_resume]
 
+    #---------------- confirm ------------------
+    decline = Button(center_x, center_y + 10, btn_width, btn_height, "Decline", font, "darkgray", "cyan")
+    confirm = Button(center_x, center_y - 60, btn_width, btn_height, "Confirm", font, "darkgray", "cyan")
+    confirm_buttons = [decline, confirm]
+
     #---------------- boss choice ------------------
     boss_choice_confirm = Button(center_x, center_y + 10, btn_width, btn_height, "Leap of Faith", font, "darkgray", "cyan")
     boss_choice_refuse = Button(center_x, center_y + 80, btn_width, btn_height, "Play it Safe", font, "darkgrey", "cyan")
@@ -426,15 +431,22 @@ def main():
 
                 elif game_state == GameState.PAUSED:
                     if pause_m.is_clicked(event):
-                        # helper to clear map
-                        clear_map()
-                        field = AsteroidField()
-                        game_state = GameState.MENU
-                        break
+                        push_state(GameState.CONFIRM_QUIT)
                     elif pause_settings_button.is_clicked(event):
                         push_state(GameState.SETTINGS)
                     elif pause_resume.is_clicked(event):
                         pop_state()
+
+                elif game_state == GameState.CONFIRM_QUIT:
+                    if decline.is_clicked(event):
+                        pop_state()
+                    elif confirm.is_clicked(event):
+                        # helper to clear map
+                        clear_map()
+                        field = AsteroidField()
+                        state_stack.clear()
+                        game_state = GameState.MENU
+                        break
 
                 elif game_state == GameState.SETTINGS:
                     if music_slider.handle_event(event):
@@ -641,6 +653,10 @@ def main():
                 updatable.update(dt)      # asteroid field keeps moving
                 bg_far.update(dt)
                 bg_near.update(dt)
+
+                menu_text = font.render("You'll Carry That Weight", True, "yellow")
+                text_rect = menu_text.get_rect(center=(SCREEN_WIDTH // 2, center_y - 200))
+                screen.blit(menu_text, text_rect)
 
                 for button in menu_buttons:
                     button.draw(screen)
@@ -998,6 +1014,18 @@ def main():
                 screen.blit(pause_text, text_rect)
 
                 for button in pause_buttons:
+                    button.draw(screen)
+
+            #------------------------------- CONFIRM --------------------------------------
+            elif game_state == GameState.CONFIRM_QUIT:
+                warning_text_1 = font.render("WARNING. All progress will be lost.", True, "red")
+                warning_text_2 = font.render("Do you want to continue?", True, "red")
+                text_rect_1 = warning_text_1.get_rect(center=(SCREEN_WIDTH // 2, center_y - 200))
+                text_rect_2 = warning_text_2.get_rect(center=(SCREEN_WIDTH // 2, center_y - 160))
+                screen.blit(warning_text_1, text_rect_1)
+                screen.blit(warning_text_2, text_rect_2)
+
+                for button in confirm_buttons:
                     button.draw(screen)
 
             #------------------------------- SETTINGS -------------------------------------

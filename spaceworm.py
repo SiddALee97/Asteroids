@@ -283,6 +283,9 @@ class WormBossFight(BossFight):
         super().change_phase(new_phase)
 
         if new_phase is BossPhase.INITIATE:
+            self.sequence.start(STEPS["boss_contact"], self.player)
+
+        if new_phase is BossPhase.INITIATE:
             self.intro_lunge_triggered = False
             self.boss.start_intro(self.world.width, self.world.height)
 
@@ -293,6 +296,9 @@ class WormBossFight(BossFight):
 
         if new_phase is BossPhase.RESOLVE:
             self.resolve_started = False
+
+        if new_phase is BossPhase.OUTRO:
+            self.sequence.start(STEPS["boss_outro"], self.player)
 
     def update_inspect(self, dt):
         if self.ally is not None and self.ally.health > 0:

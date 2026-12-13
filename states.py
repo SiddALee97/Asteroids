@@ -6,6 +6,7 @@ class GameState(Enum):
     MENU = auto()
     PLAYING = auto()
     PAUSED = auto()
+    CONFIRM_QUIT = auto()
     GAME_OVER = auto()
     SETTINGS = auto()
     TUTORIAL = auto()
