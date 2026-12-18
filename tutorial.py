@@ -2,10 +2,10 @@ from sequence import Beat
 
 STEPS = { 
     "game_start": [
-        Beat("harry", "HARRY: Alright Barry we made it to the open space. I guess that old man wasn't crazy after all!", zoom = 3.0, hint = "move", key = "first_flight"),
+        Beat("harry", "HARRY: Alright Barry we made it to the open space. I guess that old man wasn't crazy after all!", zoom = 3.0, key = "first_flight"),
         Beat("barry", "BARRY: Perhaps. But we'll see how long this thing holds up. He said it was more capable then modern ships if operated properly, but it seems underwhelming.", zoom = 3.0, key = "first_flight"),
-        Beat("harry", "HARRY: I like it! It feels vintage and probably full of crazy stories. Lets see what we can do with it B!", zoom = 3.0, key = "first_flight"),
-        Beat("barry", "BARRY: Alright the flight controls seem simple enough.", zoom = 3.0, key = "first_flight")
+        Beat("harry", "HARRY: I like it! It feels vintage and probably full of crazy stories. Lets see what we can do with it B!", zoom = 3.0, hint = "move", key = "first_flight"),
+        Beat("barry", "BARRY: Alright the flight controls seem simple enough.", zoom = 3.0, hint = "cannon", key = "first_flight")
     ],
     "barry_panel": [
         Beat("barry", "BARRY: Seems simple enough. Each button has a description of what it is and the lights indicate if we have the required materials. Auto probably means that the ship will do the work for us. I wonder if I turn it off...", zoom = 2.0, key = "barry_panel"),

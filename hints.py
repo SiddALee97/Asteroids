@@ -20,6 +20,8 @@ class Hint:
 HINTS = {
     "move": Hint("USE (W A S D) keys TO MOVE",
                 keys = frozenset({pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d})),
+    "cannon": Hint("USE SPACEBAR TO FIRE CANNON",
+                keys = frozenset({pygame.K_SPACE})),
     "panels": Hint("PRESS 1 FOR HARRYS PANEL  2 FOR BARRYS  AND TAB TO CLOSE",
                 keys = frozenset({pygame.K_1, pygame.K_2, pygame.K_TAB})),
     "dash": Hint("PRESS SHIFT TO DASH",

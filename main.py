@@ -621,10 +621,8 @@ def main():
                         hints.key_pressed(event.key)
                         if event.key == pygame.K_1:
                             harry_panel.toggle()
-                            event_triggered("harry_panel")
                         elif event.key == pygame.K_2:
                             barry_panel.toggle()
-                            event_triggered("barry_panel")
                         elif event.key == pygame.K_TAB:
                             harry_panel.close_panel()
                             barry_panel.close_panel()
