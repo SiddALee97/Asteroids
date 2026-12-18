@@ -45,6 +45,8 @@ class SpaceWorm(CircleShape):
             seg = WormSegment(x - i * spacing, y, head_radius * taper)
             self.segments.append(seg)
 
+        
+
     def move_along(self, dt):
         # moves the head and pulls all segments smoothly behind
         self.position += self.velocity * dt
@@ -303,7 +305,7 @@ class WormBossFight(BossFight):
             self.resolve_started = False
 
         if new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS["boss_outro"], self.player)
+            pass
 
     def update_inspect(self, dt):
         if self.ally is not None and self.ally.health > 0:
@@ -405,15 +407,15 @@ class WormBossFight(BossFight):
         else:
             # player kills ally during resolve
             self.flags["ally_killed"] = True
-            self.sequence.start(STEPS["allyworm_executed"], self.player)
+            self.change_phase(BossPhase.OUTRO)
 
     def outcome(self):
         if self.flags.get("ally_died_first"):
-            return "1"                          # killed ally during the fight
+            return "allyworm_collateral"                          # killed ally during the fight
         elif self.flags.get("ally_killed"):
-            return "2"                          # executed ally during resolve
+            return "allyworm_executed"                          # executed ally during resolve
         else:
-            return "3"                          # spared ally and interacted
+            return "allyworm_saved"                          # spared ally and interacted
     
     def _pick_edge_line(self):
         margin = 60

@@ -9,6 +9,7 @@ import random
 from pickups import Pickup
 from states import GameState
 from portal import Portal
+from asteroidfield import AsteroidField, SpawnMode
 
 # Master switch: change to False to disable debug feature
 DEBUG = True
@@ -36,7 +37,7 @@ class Debug:
             pygame.draw.polygon(screen, "yellow", pts, 1)
 
     # handle inputs
-    def handle_key(self, event, player, game_state):
+    def handle_key(self, event, player, game_state, asteroidfield):
         if not DEBUG:
             return
         if event.key == pygame.K_F1:
@@ -99,6 +100,11 @@ class Debug:
         elif k == pygame.K_p:
             Portal(player.position.x + 200, player.position.y - 200)
 
+        elif k == pygame.K_MINUS:
+            asteroidfield.set_mode(SpawnMode.CALM)
+
+        elif k == pygame.K_EQUALS:
+            asteroidfield.enable_dynamic_modes()
 
 
         # ------------- DEBUG HUD -------------
@@ -126,6 +132,7 @@ class Debug:
                 len(groups["shots"]), len(groups["upgrades"])),
             f"god mode: {'ON' if self.god_mode else 'OFF'}   "
             f"spawns: {'PAUSED' if self.no_spawns else 'ON'}  spawn rate: {asteroidfield.spawn_rate:.2f}",
+            f"field mode: {asteroidfield.mode}     mode timer: {asteroidfield.mode_timer:.0f}",
             "",
             "F1: debug  F2: drone  F3: pick weapon  F4/F5: its lvl +/-",
             "F6: god mode  F7: spawns  F8: zoom  F9: pickup  F10: hitboxes"

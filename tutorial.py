@@ -89,8 +89,18 @@ STEPS = {
         Beat("barry", "BARRY: Yea that was pretty close.", zoom = 3, key = None),
     ],
     "allyworm_executed": [
-        Beat("harry", "HARRY: Damn B that was kind of messed up don't you think.", zoom = 3, key = "allyworm_executed"),
+        Beat("harry", "HARRY: Damn B that felt kind of wrong.", zoom = 3, key = "allyworm_executed"),
         Beat("barry", "BARRY: We had no idea what that thing was. Better to be safe than sorry.", zoom = 3, key = "allyworm_executed"),
+    ],
+    "allyworm_collateral": [
+        Beat(speaker="harry", text="HARRY: I don't think the little guy made it B.", zoom=3, key="allyworm_collateral"),
+        Beat(speaker="barry", text="BARRY: You got to be more careful with your weapons Harry. ", zoom=3, key="allyworm_collateral"),
+    ],
+    "allyworm_saved": [
+        Beat(speaker="barry", text="BARRY: Looks like it survived. Nice shooting Harry.", zoom=3, key="allyworm_saved"),
+        Beat(speaker="harry", text="HARRY: Oh stripes! I'm glad I didn't blast the little guy.", zoom=3, key="allyworm_saved"),
+        Beat(speaker="barry", text="BARRY: It looks like he wants to follow us.", zoom=3, key="allyworm_saved"),
+        Beat(speaker="harry", text="HARRY: Oh word?! Can we keep him B?!", zoom=3, key="allyworm_saved"),
     ]
 }
 

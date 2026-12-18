@@ -137,7 +137,7 @@ def main():
     Pickup.containers = (pickups, drawable, updatable)
     Shockwave.containers = (shockwaves, updatable, drawable)
     Shot.containers = (shots, updatable, drawable)
-    AsteroidField.containers = (updatable,)
+    AsteroidField.containers = ()
     Asteroid.containers = (updatable, drawable, asteroids)
     Player.containers = (updatable, drawable)
     ScoreKeeper.containers = (drawable,)
@@ -174,6 +174,8 @@ def main():
         player_in_range = False
         portal_spawned = False
         field.active = True
+        field.dynamic_enabled = False
+        field.mode_timer = 0.0
         boss_fight_manager.end()
 
     def new_game():
@@ -568,7 +570,7 @@ def main():
                     if game_state is GameState.TITLE:
                         game_state = GameState.MENU
 
-                    debug.handle_key(event, player, game_state)  # debug injection F1 - F10 hotkeys
+                    debug.handle_key(event, player, game_state, field)  # debug injection F1 - F10 hotkeys
 
                     if debug.visible:
                         if event.key == pygame.K_t:
@@ -676,6 +678,7 @@ def main():
             #---------------------------- TITLE ------------------------------
             if game_state is GameState.TITLE:
                 updatable.update(dt)      # asteroid field keeps moving
+                field.update(dt, player, asteroids)
                 bg_far.update(dt)
                 bg_near.update(dt)
 
@@ -690,6 +693,7 @@ def main():
             #------------------------------ MENU -------------------------------
             if game_state is GameState.MENU:
                 updatable.update(dt)      # asteroid field keeps moving
+                field.update(dt, player, asteroids)
                 bg_far.update(dt)
                 bg_near.update(dt)
 
@@ -1034,6 +1038,7 @@ def main():
             #--------------------------------- GAME OVER ---------------------------------------
             elif game_state == GameState.GAME_OVER:
                 updatable.update(dt)    # explosion particles keep moving
+                field.update(dt, player, asteroids)
 
                 # draw game over overlay text
                 menu_text = font.render("MAYDAY! MAYDAY! MAYDAY! - Press 'R' to Restart", True, "white")
@@ -1072,6 +1077,7 @@ def main():
             elif game_state == GameState.SETTINGS:
                 if state_stack[-1] == GameState.MENU:
                     updatable.update(dt)
+                    field.update(dt, player, asteroids)
                 title = font.render("Settings", True, "white")
                 screen.blit(title, title.get_rect(center = (SCREEN_WIDTH // 2, 180)))
                 music_slider.draw(screen)

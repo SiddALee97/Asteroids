@@ -105,6 +105,7 @@ class BossFight():
 
 
         elif self.phase is BossPhase.OUTRO:
+            self.sequence.start(STEPS[f"{self.outcome()}"], self.player)
             # wait for outro dialouge then clean up
             if not self.sequence.active:
                 self.end()
@@ -135,4 +136,4 @@ class BossFight():
             self.boss.draw(screen)
 
     def outcome(self):
-        return "boss_outro"
+        pass
