@@ -25,6 +25,7 @@ from sequence import Sequence, Beat
 from tutorial import STEPS, trigger, pending
 from hints import HintManager
 from boss import BossFight, BossPhase
+from runstate import RunState
 
 #-------- game objects --------
 from player import Player, DashState
@@ -103,6 +104,7 @@ def log_crash(exc_type, exc_value, exc_tb):
 
   sys.__excepthook__(exc_type, exc_value, exc_tb)
 
+sys.excepthook = log_crash
     
 def main():
 
@@ -114,7 +116,8 @@ def main():
     font = pygame.font.Font("assets/fonts/future_earth.ttf", 36)
     hints = HintManager()
     sequence = Sequence(camera)
-    boss_fight_manager = WormBossFight(camera, sequence, world)
+    run_state = RunState()
+    boss_fight_manager = None
     
     #---------- creating sprite groups ----------
     
@@ -176,7 +179,8 @@ def main():
         field.active = True
         field.dynamic_enabled = False
         field.mode_timer = 0.0
-        boss_fight_manager.end()
+        if boss_fight_manager is not None:
+            boss_fight_manager.end()
 
     def new_game():
         clear_map()
@@ -543,6 +547,8 @@ def main():
                         ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4, world)
                         boss_worm = BossWorm(world.width * 0.5, -500, world)           # spawn boss in offscreen above
 
+                        BossClass = run_state.pop_next_boss()
+                        boss_fight_manager = BossClass(camera, sequence, world)
                         boss_fight_manager.start(player, ally_worm, boss_worm)
 
                         game_state = GameState.BOSS
@@ -659,7 +665,8 @@ def main():
                 obj.draw(screen)
             screen.set_clip(None)
 
-            boss_fight_manager.draw(screen)
+            if boss_fight_manager is not None:
+                boss_fight_manager.draw(screen)
 
             # draw hitboxes (debug)
             if debug.show_hitboxes:                         # F10 overlay
@@ -780,9 +787,17 @@ def main():
 
                     # check if boss encounter is finished
                     if not boss_fight_manager.active:
-                        # ToDo read boss_fight_manager flags to reconfigure next rounds ship
+                        # read boss_fight_manager flags to reconfigure next rounds ship
+                        run_state.record_outcome(boss_fight_manager.outcome())
+                        boss_fight_manager = None
+
                         world.reset_base()
                         camera.fit_world(speed=1.5)
+
+                        # center player
+                        player.position = pygame.Vector2(world.width / 2, world.height / 2)
+                        player.velocity = pygame.Vector2(0, 0)
+
                         player.input_locked = False
                         field.active = True
                         field.enable_dynamic_modes()
@@ -794,7 +809,7 @@ def main():
                     if state_stack == [] or state_stack[-1] is not GameState.TUTORIAL:
                         push_state(GameState.TUTORIAL)
 
-                if boss_fight_manager.phase in (BossPhase.FIGHT, BossPhase.RESOLVE):
+                if boss_fight_manager is not None and boss_fight_manager.phase in (BossPhase.FIGHT, BossPhase.RESOLVE):
                     active_worms = [w for w in (boss_fight_manager.boss, boss_fight_manager.ally) if w is not None and w.health > 0]
 
                     for worm in active_worms:
@@ -894,7 +909,7 @@ def main():
                     portal_timer = 0.0
 
                 # update portal timer and reset flag
-                if len(portals) == 0:
+                if len(portals) == 0 and run_state.has_next_boss:
                     portal_spawned = False
                     portal_timer += dt
 

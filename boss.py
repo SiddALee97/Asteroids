@@ -41,6 +41,7 @@ class BossFight():
     def end(self):
         self.boss = None
         self.phase = None
+        self.ally = None
         self.phase_timer = 0.0
         self.camera.fit_world()
 
@@ -54,6 +55,9 @@ class BossFight():
                 
         if self.ally is not None:
             self.ally.can_interact = (new_phase in (BossPhase.INSPECT, BossPhase.RESOLVE))
+
+        if new_phase is BossPhase.OUTRO:
+            self.sequence.start(STEPS[f"{self.outcome()}"], self.player)
 
 
     
@@ -105,7 +109,6 @@ class BossFight():
 
 
         elif self.phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS[f"{self.outcome()}"], self.player)
             # wait for outro dialouge then clean up
             if not self.sequence.active:
                 self.end()

@@ -92,14 +92,6 @@ class Camera:
 
         return max(1, round(width * self.zoom))
 
-    def focus(self, pos, mult):
-        self.target_zoom = self.base_zoom * mult
-        half = pygame.Vector2(PLAY_WIDTH, PLAY_HEIGHT) / (2 * self.target_zoom)
-        self.target_center = pygame.Vector2(
-            max(half.x, min(world.width - half.x, pos.x)),
-            max(half.y, min(world.height - half.y, pos.y)),
-        )
-
 # Shared instance
 camera = Camera()
 
