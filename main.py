@@ -8,6 +8,7 @@ import random
 import pygame
 import datetime
 import traceback
+import platform
 
 
 #-------- game systems ---------
@@ -84,27 +85,40 @@ crash_context = {
     "asteroids": 0,
     "player_pos": (0, 0),
     "panels_open": False,
+    "dt": 0.0,
+    "fps": 0.0,
+    "os": platform.system(),  # Automatically logs 'Windows' or 'Linux'
 }
-def log_crash(exc_type, exc_value, exc_tb):
-  # Read existing logs if the file already exists
-  old_logs = ""
-  if os.path.exists("crash_log.txt"):
-    with open("crash_log.txt", "r") as f:
-      old_logs = f.read()
 
-  # Write the newest crash at the very top, followed by old logs
-  with open("crash_log.txt", "w") as f:
-    f.write(
-        f"==================== CRASH AT {datetime.datetime.now()}"
-        " ====================\n"
-    )
-    f.write(f"Game Context: {crash_context}\n\n")
-    traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
-    f.write("\n" + old_logs)
+
+def log_crash(exc_type, exc_value, exc_tb):
+  # Don't log manual Ctrl+C exits in the terminal as game crashes
+  if issubclass(exc_type, KeyboardInterrupt):
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+    return
+
+  try:
+    old_logs = ""
+    if os.path.exists("crash_log.txt"):
+      with open("crash_log.txt", "r", encoding="utf-8") as f:
+        old_logs = f.read()
+
+    with open("crash_log.txt", "w", encoding="utf-8") as f:
+      f.write(
+          f"-------------------- CRASH AT {datetime.datetime.now()}"
+          " --------------------\n"
+      )
+      f.write(f"Game Context: {crash_context}\n\n")
+      traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
+      f.write("\n" + old_logs)
+  except Exception as log_err:
+    print(f"Failed to write crash log: {log_err}", file=sys.stderr)
 
   sys.__excepthook__(exc_type, exc_value, exc_tb)
 
+
 sys.excepthook = log_crash
+
     
 def main():
 
@@ -398,6 +412,7 @@ def main():
                 crash_context["player_pos"] = (int(player.position.x), int(player.position.y))
             else:
                 crash_context["player_pos"] = None
+
             
 
             #======================== EVENT HANDLING ======================
@@ -1149,6 +1164,9 @@ def main():
             viewport.present(screen)
             pygame.display.flip()
             dt=clock.tick(60)/1000
+
+            crash_context["dt"] = round(dt, 4)
+            crash_context["fps"] = round(clock.get_fps(), 1)
             
 
 if __name__ == "__main__":
