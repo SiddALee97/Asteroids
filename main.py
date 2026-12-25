@@ -170,12 +170,10 @@ def main():
     def load_sprite(path: str):
         return pygame.image.load(path).convert_alpha()
 
-
     def slice_sheet(path, count = 5, size = 16):
         # cuts a horizontal sprite strip into "count" frames with "size" amount of pixels each frame
         sheet = load_sprite(path)
         return [sheet.subsurface(pygame.Rect(i * size, 0, size, size)) for i in range(count)]
-    
 
     def clear_map():
         for group in (updatable, drawable, interactables, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
@@ -193,14 +191,17 @@ def main():
         field.active = True
         field.dynamic_enabled = False
         field.mode_timer = 0.0
-        run_state = RunState()
         if boss_fight_manager is not None:
             boss_fight_manager.end()
 
     def new_game():
         clear_map()
-        return AsteroidField(), Player(world.width / 2, world.height / 2, PLAYER_RADIUS), ScoreKeeper()
-        portal_spawned = False
+        return (
+            AsteroidField(),
+            Player(world.width / 2, world.height / 2, PLAYER_RADIUS),
+            ScoreKeeper(),
+            RunState()
+        )
 
     state_stack = []
     def push_state(new_state):
@@ -211,6 +212,16 @@ def main():
         nonlocal game_state
         if state_stack:
             game_state = state_stack.pop()
+
+
+    def trigger_game_over():
+        nonlocal game_state
+        if game_state is GameState.GAME_OVER:
+            return
+        if score_keeper.is_top_10:
+            score_keeper.save_run("AAA", run_state)
+        game_state = GameState.GAME_OVER
+
 
     def event_triggered(name):
         # single place for event handling
@@ -461,7 +472,7 @@ def main():
                         # audio
                         audio.play_music(game_playlist)
                         # use helper to create new game
-                        field, player, score_keeper = new_game()
+                        field, player, score_keeper, run_state = new_game()
                         # reset timer and change game state
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
@@ -476,7 +487,7 @@ def main():
                 elif game_state == GameState.GAME_OVER:
                     if game_over_r.is_clicked(event):
                         # use helper to start new game
-                        field, player, score_keeper = new_game()
+                        field, player, score_keeper, run_state = new_game()
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
                         break
@@ -659,14 +670,14 @@ def main():
 
                     if game_state == GameState.GAME_OVER and event.key == pygame.K_r:     # quick restart on death
                         # use helper to start new game
-                        field, player, score_keeper = new_game()
+                        field, player, score_keeper, run_state = new_game()
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
 
 
                     if game_state is GameState.BOSS and event.key == pygame.K_m:
                         game_state = GameState.PLAYING
-                        new_game()
+                        field, player, score_keeper, run_state = new_game()
 
             #======================= FRAME SETUP ===================================
             #                 (camera, background, cursor)
@@ -862,7 +873,7 @@ def main():
                                 audio.play("player_death")
                                 kick_hud(player.position - worm.position)
                                 player.kill()
-                                game_state = GameState.GAME_OVER
+                                trigger_game_over()
                                 break
 
 
@@ -1004,7 +1015,7 @@ def main():
                             audio.play("player_death")
                             kick_hud(player.position - obj.position)
                             player.kill()
-                            game_state = GameState.GAME_OVER
+                            trigger_game_over()
                             break
 
                 # ---- portal vs player ----

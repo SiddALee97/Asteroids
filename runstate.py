@@ -39,3 +39,14 @@ class RunState():
         elif outcome == "allyworm_executed":
             self.damage_mult = 1.5
             self.worm_swarms_enabled = True
+
+    def to_dict(self):
+        return {
+            "outocomes": list(self.outcomes),
+            "ally_saved": self.ally_saved,
+            "ally_executed": self.ally_executed,
+            "ally_collateral": self.ally_collateral,
+            "can_summon_ally": self.can_summon_ally,
+            "damage_mult": self.damage_mult,
+            "worm_swarms_enabled": self.worm_swarms_enabled,
+        }
