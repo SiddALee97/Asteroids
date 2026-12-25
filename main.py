@@ -193,6 +193,7 @@ def main():
         field.active = True
         field.dynamic_enabled = False
         field.mode_timer = 0.0
+        run_state = RunState()
         if boss_fight_manager is not None:
             boss_fight_manager.end()
 
@@ -536,6 +537,9 @@ def main():
                         portal.kill()  # remove the portal from the world
                         # clear leftover map cluuter once on transition (instead of every frame)
                         
+                        # play audio
+                        audio.play_music(audio.inspect_playlist, loop = True, fade_seconds = 1.0)              # smooth transition with fade
+                        
                         for group in (cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
                             for sprite in group:
                                 sprite.kill()
@@ -552,6 +556,12 @@ def main():
                     barry_panel.handle_click(event.pos, player)
 
                     if boss_prep_confirm.is_clicked(event):
+                        # check and pop boss queue first as a guard
+                        BossClass = run_state.pop_next_boss()
+                        if BossClass is None:
+                            game_state = GameState.PLAYING
+                            continue
+                        
                         # player is ready to enter the boss fight, so we go to ToDo:BOSS_FIGHT state and close panels
                         harry_panel.close_panel()
                         barry_panel.close_panel()
@@ -562,7 +572,6 @@ def main():
                         ally_worm = AllyWorm(world.width * 0.5, world.height * 0.4, world)
                         boss_worm = BossWorm(world.width * 0.5, -500, world)           # spawn boss in offscreen above
 
-                        BossClass = run_state.pop_next_boss()
                         boss_fight_manager = BossClass(camera, sequence, world)
                         boss_fight_manager.start(player, ally_worm, boss_worm)
 
@@ -667,6 +676,7 @@ def main():
             screen.blit(background_default, (0, 0))
             bg_far.draw(screen)
             bg_near.draw(screen)
+            audio.update(dt)
 
             mx, my = viewport.mouse_pos()
             
@@ -916,7 +926,7 @@ def main():
 
                 # ---- check for portal spawn ----
                 
-                if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES:
+                if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES and run_state.has_next_boss():
                     portal_spawned = True
                     event_triggered("portal_spawned")
                     field.enable_dynamic_modes()
@@ -924,7 +934,7 @@ def main():
                     portal_timer = 0.0
 
                 # update portal timer and reset flag
-                if len(portals) == 0 and run_state.has_next_boss:
+                if len(portals) == 0 and run_state.has_next_boss():
                     portal_spawned = False
                     portal_timer += dt
 

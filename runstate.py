@@ -25,7 +25,7 @@ class RunState():
         return len(self.boss_queue) > 0
 
     def pop_next_boss(self):
-        # called when player acepts boss choice
+        # called when player accepts boss choice
         if self.boss_queue:
             return self.boss_queue.pop(0)
         return

@@ -8,6 +8,7 @@ import random
 from boss import BossFight, BossPhase
 import math
 from tutorial import STEPS
+import audio
 
 
 
@@ -217,6 +218,9 @@ class BossWorm(SpaceWorm):
     
     def intro_anim(self, dt, world_width, world_height):
         self.intro_timer += dt
+
+        # stop music
+        audio.stop_music()
 
         if self.intro_timer < 2.0:
             # slither across screen in smooth sin wave

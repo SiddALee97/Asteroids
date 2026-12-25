@@ -1,11 +1,25 @@
 import pygame
 from constants import SFX_VOLUME, MUSIC_VOLUME
+from enum import Enum, auto
 
 sounds = {}
 _current_playlist = None
 _current_track = 0
+_fade_state = None             # Out In or None
+_fade_timer = 0.0
+_fade_duration = 0.0
+_pending_playlist = None
+_pending_loop = False
+
 sfx_volume = SFX_VOLUME
 music_volume = MUSIC_VOLUME
+
+
+class FadeState(Enum):
+    OUT = auto()
+    IN = auto()
+
+
 SOUNDS = {
     "shot": ("assets/audio/sfx/shot.wav", 0.2),
     "shockwave": ("assets/audio/sfx/shockwave.wav", 1.0),
@@ -45,6 +59,13 @@ game_playlist = [
     "assets/audio/music/cb_ganymade.mp3",
 ]
 
+inspect_playlist = [
+    "assets/audio/music/cb_space_lion.mp3",
+]
+
+boss_playlist = [
+    "assets/audio/music/cb_bad_dogs_no_biscuits.mp3",
+]
 
 
 def set_sfx_volume(v):
@@ -76,24 +97,38 @@ def play(name):
     if s:
         s.play()
 
-def play_music(playlist, loop=False):
-    global _current_playlist, _current_track
+def play_music(playlist, loop=False, fade_seconds = 0.8):
+    global _current_playlist, _current_track, _fade_state, _fade_duration, _fade_timer, _pending_playlist
 
-    if playlist == _current_playlist:
+    # ignore if playing or transitioning to the same playlist
+    if playlist == _current_playlist or playlist == _pending_playlist:
         return
 
-    _current_playlist = playlist
-    _current_track = 0
-    start_track(loop)
+    # if nothing is playing or fade is, start immediately
+    if not pygame.mixer.get_busy() or fade_seconds <= 0:
+        _current_playlist = playlist
+        _current_track = 0
+        _fade_state = None
+        start_track(loop)
+    
+    # otherwise queue new track and start fade the current one out
+    _pending_playlist = playlist
+    _pending_loop = loop
+    _fade_duration = fade_seconds / 2.0  # Half the time fading out, half fading in
+    _fade_timer = _fade_duration
+    _fade_state = FadeState.OUT
 
-def start_track(loop = False):
+
+def start_track(loop = False, fade = 0):
     track_path = _current_playlist[_current_track]
     try:
         pygame.mixer.music.load(track_path)
-        pygame.mixer.music.set_volume(music_volume)
-        pygame.mixer.music.play(-1 if loop else 0)
+        if fade == 0:
+            pygame.mixer.music.set_volume(music_volume)
+        pygame.mixer.music.play(-1 if loop else 0, fade_ms = fade)
     except (FileNotFoundError, pygame.error):
         print(f"missing music: {track_path}")
+
 
 def next_track():
     global _current_track
@@ -109,4 +144,32 @@ def stop_music():
     global _current_playlist
     _current_playlist = None
     pygame.mixer.music.stop()
-    
+
+def update(dt):
+    global _fade_state, _fade_timer, _current_playlist, _current_track, _pending_playlist
+
+    if _fade_state == FadeState.OUT:
+        _fade_timer -= dt
+        if _fade_timer <= 0:
+            # old song is silen so switch to new playlista and start fade in
+            _current_playlist = _pending_playlist
+            _current_track = 0
+            _pending_playlist = None
+            start_track(_pending_loop)
+            pygame.mixer.music.set_volume(0.0)
+            _fade_timer = 0.0
+            _fade_state = FadeState.IN
+        else:
+            # smoothly lower volume 
+            ratio = _fade_timer / _fade_duration
+            pygame.mixer.music.set_volume(music_volume * ratio)
+
+    elif _fade_state == FadeState.IN:
+        _fade_timer += dt
+        if _fade_timer >= _fade_duration:
+            pygame.mixer.music.set_volume(music_volume)
+            _fade_state = None
+        else:
+            # smoothly raise volume
+            ratio = _fade_timer / _fade_duration
+            pygame.mixer.music.set_volume(music_volume * ratio)

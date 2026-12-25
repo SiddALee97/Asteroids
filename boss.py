@@ -1,5 +1,7 @@
 from enum import Enum, auto
 from tutorial import STEPS
+import audio
+
 
 
 
@@ -44,10 +46,18 @@ class BossFight():
         self.ally = None
         self.phase_timer = 0.0
         self.camera.fit_world()
+        audio.play_music(audio.game_playlist, loop = False, fade_seconds = 1.5)
 
     def change_phase(self, new_phase):
         self.phase = new_phase
         self.phase_timer = 0.0
+
+        # audio changes for phases
+        if new_phase is BossPhase.FIGHT:      
+            audio.play_music(audio.boss_playlist, loop = True, fade_seconds = 0.3)             # change music to boss fight
+        elif new_phase is BossPhase.RESOLVE:                         # 0.4s drop off as boss dies
+            audio.play_music(audio.inspect_playlist, loop = True, fade_seconds = 1.0)
+
 
             # lock player input for cutscenes and animations
         if self.player is not None:
