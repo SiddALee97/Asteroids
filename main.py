@@ -465,8 +465,7 @@ def main():
                         # reset timer and change game state
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
                         game_state = GameState.PLAYING
-                        if not debug.visible:
-                            event_triggered("game_start")             # annotating for now so that it doesnt play every time while testing 
+                        event_triggered("game_start")             
                         break
                     elif quit_button.is_clicked(event):
                         pygame.quit()
@@ -603,11 +602,11 @@ def main():
                     debug.handle_key(event, player, game_state, field)  # debug injection F1 - F10 hotkeys
 
                     if debug.visible:
-                        if event.key == pygame.K_t:
+                        if event.key == pygame.K_c:
                             hud_comms.say("Test message for comms panel display. This message should wrap correctly and be displayed character by character. Still not sure if I will fix the issue of the text going of the screen or just make sure i dont render any long texts but that kind of sounds annoying. So i will probably just fix it.")
 
-                        if event.key == pygame.K_h:
-                            hints.show("move")
+                        if event.key == pygame.K_t:
+                            sequence.set_enabled()
 
                         if event.key == pygame.K_F12 and game_state is GameState.PLAYING:
                             beats = [
@@ -1139,7 +1138,7 @@ def main():
             debug.draw(screen, player,
                        {"asteroids": asteroids, "drones": cargo_drones,
                         "shots": shots, "upgrades": upgrades},
-                        clock, field)
+                        clock, field, sequence)
 
 
             if game_state is not GameState.TITLE:

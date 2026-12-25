@@ -108,7 +108,7 @@ class Debug:
 
 
         # ------------- DEBUG HUD -------------
-    def draw(self, screen, player, groups, clock, asteroidfield):
+    def draw(self, screen, player, groups, clock, asteroidfield, sequence):
         # Call last in the frame. Draws fixed px positions ignores camera
         if not DEBUG or not self.visible:
             return
@@ -132,7 +132,7 @@ class Debug:
                 len(groups["shots"]), len(groups["upgrades"])),
             f"god mode: {'ON' if self.god_mode else 'OFF'}   "
             f"spawns: {'PAUSED' if self.no_spawns else 'ON'}  spawn rate: {asteroidfield.spawn_rate:.2f}",
-            f"field mode: {asteroidfield.mode}     mode timer: {asteroidfield.mode_timer:.0f}",
+            f"field mode: {asteroidfield.mode}  mode timer: {asteroidfield.mode_timer:.0f}  Tutorials: {sequence.enabled}",
             "",
             "F1: debug  F2: drone  F3: pick weapon  F4/F5: its lvl +/-",
             "F6: god mode  F7: spawns  F8: zoom  F9: pickup  F10: hitboxes"

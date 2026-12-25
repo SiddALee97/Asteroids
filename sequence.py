@@ -31,6 +31,7 @@ class Sequence:
         self.player = None
         self.released_hints = []
         self.keep_panel_open = False
+        self.enabled = True             # toggle for turning off tutorial beats
 
     @property
     def waiting(self):
@@ -44,7 +45,17 @@ class Sequence:
     def active(self):
         return self.current is not None
 
+    def set_enabled(self):               # toggle guard for mid tutorial toggle off
+        self.enabled = not self.enabled
+        if not self.enabled and self.active:
+            self.queue.clear()
+            self.end()
+
     def start(self, beats, player = None):
+        # check if toggle is on
+        if not self.enabled:
+            return
+        
         self.keep_panel_open = False
         if player is not None:
             self.player = player

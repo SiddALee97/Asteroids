@@ -9,6 +9,7 @@ from boss import BossFight, BossPhase
 import math
 from tutorial import STEPS
 import audio
+from explosion import Explosion
 
 
 
@@ -264,10 +265,12 @@ class BossWorm(SpaceWorm):
                 self.explode_timer = 0.0
                 popped_seg = self.segments.pop()   # ironic wording lol
                 # ToDo: Explosion(popped_seg.position)
+                Explosion(popped_seg.position, particles = 20)                
 
         # 4. once the head is left (or timer passes 2.5) finish with a big boom
         if len(self.segments) <= 1 and self.death_timer >= 2.2:
             # ToDo Explosion(self.position)
+            Explosion(self.position, particles = 50)
             self.segments.clear()
             self.shiver_amount = 0.0
             self.kill()

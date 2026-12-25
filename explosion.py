@@ -4,7 +4,7 @@ import pygame
 import random
 
 class Explosion(pygame.sprite.Sprite):
-    def __init__(self, position):
+    def __init__(self, position, particles = 15):
         if hasattr(self.__class__, "containers"):
             super().__init__(self.__class__.containers)
         else:
@@ -16,7 +16,7 @@ class Explosion(pygame.sprite.Sprite):
 
         # generate ran vectors for 15 explosion shards
         self.particles = []
-        for _ in range(15):
+        for _ in range(particles):
             velocity = pygame.Vector2(random.uniform(-180, 180), random.uniform(-180, 180))
             # track both start pos copy and its ind speed vector
             self.particles.append({"pos": pygame.Vector2(self.position), "vel": velocity})
