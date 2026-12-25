@@ -366,7 +366,7 @@ class WormBossFight(BossFight):
                 self.attack_step = "TELEGRAPH"
                 self.step_timer = 0.0
 
-    def update_resolve(self,dt):
+    def update_resolve(self, dt):
         # 1. play death anim first
         if not self.boss.done:
             self.boss.death_anim(dt)

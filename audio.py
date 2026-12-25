@@ -67,6 +67,9 @@ boss_playlist = [
     "assets/audio/music/cb_bad_dogs_no_biscuits.mp3",
 ]
 
+resolve_playlist = [
+    "assets/audio/music/cb_egg_and_i.mp3",
+]
 
 def set_sfx_volume(v):
     global sfx_volume

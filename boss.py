@@ -56,13 +56,12 @@ class BossFight():
         if new_phase is BossPhase.FIGHT:      
             audio.play_music(audio.boss_playlist, loop = True, fade_seconds = 0.3)             # change music to boss fight
         elif new_phase is BossPhase.RESOLVE:                         # 0.4s drop off as boss dies
-            audio.play_music(audio.inspect_playlist, loop = True, fade_seconds = 1.0)
+            audio.play_music(audio.resolve_playlist, loop = True, fade_seconds = 1.0)
 
 
             # lock player input for cutscenes and animations
         if self.player is not None:
-            self.player.input_locked = (new_phase in (BossPhase.INITIATE, BossPhase.OUTRO))
-                
+            self.player.input_locked = (new_phase in (BossPhase.INITIATE, BossPhase.OUTRO))                
         if self.ally is not None:
             self.ally.can_interact = (new_phase in (BossPhase.INSPECT, BossPhase.RESOLVE))
 

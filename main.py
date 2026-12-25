@@ -846,7 +846,7 @@ def main():
                         # skip collision if grav dash
                         if player.dash_state is DashState.DASHING and player.dash_gravitron:
                             continue
-                        if worm.collides_with_player(player) and not debug.god_mode:
+                        if worm.collides_with_player(player) and not debug.god_mode and boss_fight_manager.phase is not BossPhase.RESOLVE:
                             result = resolve_hit(worm, player)
 
                             if result.outcome is HitOutcome.NOTHING:      # player i frames active
