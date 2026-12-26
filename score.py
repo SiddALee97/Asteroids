@@ -98,6 +98,85 @@ class ScoreKeeper(pygame.sprite.Sprite):
         screen.blit(score_surface, (10, 10))
 
         # render high score text
-        high_score_surface = self.highscore_font.render(f"HighScore: {self.top_score}", True, "cyan")
+        color = "yellow" if self.score == self.top_score else "cyan"
+        high_score_surface = self.highscore_font.render(f"HighScore: {self.top_score}", True, color)
         # position it on screen under score
         screen.blit(high_score_surface, (10, 40))
+
+
+
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-"
+
+class InitialsPrompt:
+    def __init__(self, is_new_record: bool):
+        self.is_new_record = is_new_record
+        self.indices = [0, 18, 18]                # starts at these indexes for each letter
+        self.cursor = 0
+        self.blink_timer = 0.0
+        self.title_font = pygame.font.Font(None, 48)
+        self.letter_font = pygame.font.Font(None, 64)
+        self.hint_font = pygame.font.Font(None, 24)
+
+    @property
+    def initials(self):
+        return "".join(ALPHABET[i] for i in self.indices)
+
+    def handle_event(self, event):
+        # returns the 3 letter string when confirmed otherwise none
+        if event.type != pygame.KEYDOWN:
+            return None
+
+        # move cursor looping through the 3 slots
+        if event.key in (pygame.K_LEFT, pygame.K_a):
+            self.cursor = (self.cursor - 1) % 3 
+        elif event.key in (pygame.K_RIGHT, pygame.K_d):            
+            self.cursor = (self.cursor + 1) % 3
+
+        # loop through the alphabet to select character    
+        elif event.key in (pygame.K_UP, pygame.K_w):
+            self.indices[self.cursor] = (self.indices[self.cursor] - 1) % len(ALPHABET)
+        elif event.key in (pygame.K_DOWN, pygame.K_s):
+            self.indices[self.cursor] = (self.indices[self.cursor] + 1) % len(ALPHABET)
+
+        # confirm
+        elif event.key in (pygame.K_RETURN,):
+            return self.initials
+
+        return None
+
+    def update(self, dt):
+        self.blink_timer = (self.blink_timer + dt) % 1.0
+
+    def draw(self, screen):
+        cx = screen.get_width() // 2
+        cy = screen.get_height() // 2
+        
+        # banner (New Record or Top Ten)
+        banner_text = "NEW RECORD!" if self.is_new_record else "Top 10!"
+        banner_color = "yellow" if self.is_new_record else "cyan"
+        banner_surf = self.title_font.render(banner_text, True, banner_color)
+        banner_rect = banner_surf.get_rect(center = (cx, cy - 110))
+        screen.blit(banner_surf, banner_rect)
+
+        # character slots
+        spacing = 55
+        for slot in range(3):
+            x = cx + (slot - 1) * spacing
+            y = cy - 40
+            is_selected = (slot == self.cursor)
+
+            score_color = "yellow" if self.is_new_record else "cyan"
+            color = score_color if is_selected else "white"
+
+            char_surf = self.letter_font.render(ALPHABET[self.indices[slot]], True, color)
+            char_rect = char_surf.get_rect(center = (x, y))
+            screen.blit(char_surf, char_rect)
+
+            # blinking underline under active letter
+            if is_selected and self.blink_timer < 0.6:
+                pygame.draw.line(screen, "cyan", (x - 16, y + 26), (x + 16, y + 26), 3)
+
+        # controls hint
+        hint_surf = self.hint_font.render("ARROWS / WASD to pick    &   ENTER to save", True, "lightgray")
+        hint_rect = hint_surf.get_rect(center = (cx, cy + 15))
+        screen.blit(hint_surf, hint_rect)

@@ -38,7 +38,7 @@ from shockwave import Shockwave
 from explosion import Explosion
 from pickups import Pickup
 from upgrades import Upgrade
-from score import ScoreKeeper
+from score import ScoreKeeper, InitialsPrompt
 from cluster import Cluster
 from portal import Portal
 from spaceworm import SpaceWorm, BossWorm, AllyWorm, WormBossFight
@@ -132,6 +132,7 @@ def main():
     sequence = Sequence(camera)
     run_state = RunState()
     boss_fight_manager = None
+    initials_prompt = None
     
     #---------- creating sprite groups ----------
     
@@ -176,6 +177,7 @@ def main():
         return [sheet.subsurface(pygame.Rect(i * size, 0, size, size)) for i in range(count)]
 
     def clear_map():
+        nonlocal initials_prompt
         for group in (updatable, drawable, interactables, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
             group.empty()
         # every new game and every return to the menu starts from the normal
@@ -186,8 +188,7 @@ def main():
         barry_panel.reset()
         hints.reset()
         pending.clear()
-        player_in_range = False
-        portal_spawned = False
+        initials_prompt = None
         field.active = True
         field.dynamic_enabled = False
         field.mode_timer = 0.0
@@ -215,11 +216,13 @@ def main():
 
 
     def trigger_game_over():
-        nonlocal game_state
+        nonlocal game_state, initials_prompt
         if game_state is GameState.GAME_OVER:
             return
         if score_keeper.is_top_10:
-            score_keeper.save_run("AAA", run_state)
+            initials_prompt = InitialsPrompt(score_keeper.is_new_record)
+        else:
+            initials_prompt = None
         game_state = GameState.GAME_OVER
 
 
@@ -485,7 +488,14 @@ def main():
                         push_state(GameState.SETTINGS)
 
                 elif game_state == GameState.GAME_OVER:
-                    if game_over_r.is_clicked(event):
+
+                    if initials_prompt is not None:
+                        confirmed_initials = initials_prompt.handle_event(event)
+                        if confirmed_initials is not None:
+                            score_keeper.save_run(confirmed_initials, run_state)
+                            initials_prompt = None  # goes back to normal buttons
+
+                    elif game_over_r.is_clicked(event):
                         # use helper to start new game
                         field, player, score_keeper, run_state = new_game()
                         drone_spawn_timer = DRONE_SPAWN_COOLDOWN
@@ -1088,16 +1098,22 @@ def main():
                 updatable.update(dt)    # explosion particles keep moving
                 field.update(dt, player, asteroids)
 
-                # draw game over overlay text
-                menu_text = font.render("MAYDAY! MAYDAY! MAYDAY! - Press 'R' to Restart", True, "white")
-                text_rect = menu_text.get_rect(center=(SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 200))
-                score_text = font.render(f"Final Score: {score_keeper.score}", True, "white")
-                score_rect = score_text.get_rect(center=(SCREEN_WIDTH // 2, text_rect.bottom + 30))
-                screen.blit(menu_text, text_rect)
-                screen.blit(score_text, score_rect)
+                # update and draw initials prompt
+                if initials_prompt is not None:
+                    initials_prompt.update(dt)
+                    initials_prompt.draw(screen)
 
-                for button in game_over_buttons:
-                    button.draw(screen)
+                else:
+                    # draw game over overlay text if initials prompt is not up
+                    menu_text = font.render("MAYDAY! MAYDAY! MAYDAY! - Press 'R' to Restart", True, "white")
+                    text_rect = menu_text.get_rect(center=(SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 200))
+                    score_text = font.render(f"Final Score: {score_keeper.score}", True, "white")
+                    score_rect = score_text.get_rect(center=(SCREEN_WIDTH // 2, text_rect.bottom + 30))
+                    screen.blit(menu_text, text_rect)
+                    screen.blit(score_text, score_rect)
+
+                    for button in game_over_buttons:
+                        button.draw(screen)
 
             #--------------------------------- PAUSED ------------------------------------
             elif game_state == GameState.PAUSED:

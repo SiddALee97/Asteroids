@@ -42,7 +42,7 @@ class RunState():
 
     def to_dict(self):
         return {
-            "outocomes": list(self.outcomes),
+            "outcomes": list(self.outcomes),
             "ally_saved": self.ally_saved,
             "ally_executed": self.ally_executed,
             "ally_collateral": self.ally_collateral,
