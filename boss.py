@@ -1,6 +1,7 @@
 from enum import Enum, auto
 from tutorial import STEPS
 import audio
+import pygame
 
 
 
@@ -22,11 +23,13 @@ class BossFight():
         self.ally = None
         self.boss = None
         self.attack_step = None
+        self.resolve_started = False
 
 
         self.phase = None
         self.phase_timer = 0.0
-        self.flags = {}                         # flags saved to use to generate next ship
+
+        self.result = None
 
     @property
     def active(self):
@@ -36,7 +39,6 @@ class BossFight():
         self.player = player
         self.ally = ally
         self.boss = boss
-        self.flags = {"ally_died_first": False, "ally_killed": False,}
         self.change_phase(BossPhase.INSPECT)
         
 
@@ -58,6 +60,8 @@ class BossFight():
         elif new_phase is BossPhase.RESOLVE:                         # 0.4s drop off as boss dies
             audio.play_music(audio.resolve_playlist, loop = True, fade_seconds = 1.0)
 
+        if new_phase is BossPhase.RESOLVE:
+            self.resolve_started = False
 
             # lock player input for cutscenes and animations
         if self.player is not None:
@@ -66,7 +70,7 @@ class BossFight():
             self.ally.can_interact = (new_phase in (BossPhase.INSPECT, BossPhase.RESOLVE))
 
         if new_phase is BossPhase.OUTRO:
-            self.sequence.start(STEPS[f"{self.outcome()}"], self.player)
+            pass
 
 
     
@@ -84,8 +88,8 @@ class BossFight():
             return
         if self.phase is BossPhase.INSPECT:
             self.change_phase(BossPhase.INITIATE)
-        elif self.phase is BossPhase.RESOLVE:
-            self.flags["ally_died"] = False
+        elif self.phase is BossPhase.RESOLVE and self.result is None:
+            self.result = "saved"
             self.change_phase(BossPhase.OUTRO)
 
 
@@ -108,7 +112,7 @@ class BossFight():
         elif self.phase is BossPhase.FIGHT:
             self.phase_timer += dt
             self.update_fight(dt)   # delegates the fight to the subclass
-
+            
 
             if self.boss.health <= 0:
                 self.change_phase(BossPhase.RESOLVE)
@@ -134,9 +138,41 @@ class BossFight():
         # subclass overrides
         pass
 
-    def update_resolve(self, dt):
-        # subclass overrides
+    def position_ally_for_resolve(self):
         pass
+
+    def update_resolve(self, dt):
+        # 1. Wait for boss death animation first
+        if not self.boss.done:
+            self.boss.death_anim(dt)
+            return
+
+        # 2. First frame after boss explodes: check if ally died during FIGHT
+        if not self.resolve_started:
+            self.resolve_started = True
+            self.sequence.start(STEPS["boss_resolve"], self.player)
+
+            if self.ally is None or self.ally.health <= 0:
+                self.result = "collateral"
+            else:
+                # Ally survived the fight! Bring them in for the choice
+                self.position_ally_for_resolve()
+            return
+
+        # 3. Once "boss_resolve" dialogue finishes (BossFight.update pauses above until it's done):
+        # If result was already set to "collateral", go straight to OUTRO
+        if self.result is not None:
+            self.change_phase(BossPhase.OUTRO)
+            return
+
+        # 4. Player now has control: wait for either interact() or ally dying
+        if self.ally is not None and self.ally.health > 0:
+            self.ally.check_proximity(self.player.position)
+            self.ally.idle_anim(dt)
+        else:
+            # Ally was alive when RESOLVE started, and just died now!
+            self.result = "executed"
+            self.change_phase(BossPhase.OUTRO)      
 
     def draw(self, screen):
         if not self.active or self.boss is None:

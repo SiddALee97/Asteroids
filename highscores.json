@@ -1,0 +1,14 @@
+[
+  {
+    "id": "d1129d32-eb4a-4fe2-9a01-c5f38fa1dd5a",
+    "date": "2026-12-26 22:27",
+    "name": "ASS",
+    "score": 2500,
+    "stats": {
+      "boss_results": {
+        "worm": "saved"
+      },
+      "damage_mult": 1.0
+    }
+  }
+]

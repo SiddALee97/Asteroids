@@ -7,12 +7,9 @@ class RunState():
     def __init__(self):
         # boss progression queue
         self.boss_queue = [WormBossFight]
-        self.outcomes: list[str] = []
 
         # boss story flags
-        self.ally_saved = False
-        self.ally_executed = False
-        self.ally_collateral = False
+        self.boss_results = {}
 
         # gameplay mods
         self.can_summon_ally = False
@@ -30,23 +27,15 @@ class RunState():
             return self.boss_queue.pop(0)
         return
 
-    def record_outcome(self, outcome: str):
+    def record_boss_result(self, boss_id, result):
         # reads outcomes from specific bossfight outcome fuunction
-        self.outcomes.append(outcome)
+        self.boss_results[boss_id] = result
 
-        if outcome == "allyworm_saved":
-            self.can_summon_ally = True
-        elif outcome == "allyworm_executed":
-            self.damage_mult = 1.5
-            self.worm_swarms_enabled = True
+        if result == "executed":
+            self.damage_mult += 0.5
 
     def to_dict(self):
         return {
-            "outcomes": list(self.outcomes),
-            "ally_saved": self.ally_saved,
-            "ally_executed": self.ally_executed,
-            "ally_collateral": self.ally_collateral,
-            "can_summon_ally": self.can_summon_ally,
+            "boss_results": dict(self.boss_results),
             "damage_mult": self.damage_mult,
-            "worm_swarms_enabled": self.worm_swarms_enabled,
         }

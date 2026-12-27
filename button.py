@@ -31,7 +31,7 @@ class Button:
     def is_clicked(self, event):
         # returns true if mouse click event hapened inside button
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1: # handles if multiple buttons get pressed at the same time
-            if self.rect.collidepoint(event.pos):
+            if self.rect.collidepoint(viewport.to_game(event.pos)):
                 return True
         return False
 

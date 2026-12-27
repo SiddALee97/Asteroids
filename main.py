@@ -833,7 +833,7 @@ def main():
                     # check if boss encounter is finished
                     if not boss_fight_manager.active:
                         # read boss_fight_manager flags to reconfigure next rounds ship
-                        run_state.record_outcome(boss_fight_manager.outcome())
+                        run_state.record_boss_result(boss_fight_manager.boss_id, boss_fight_manager.result)
                         boss_fight_manager = None
 
                         world.reset_base()

@@ -8,6 +8,7 @@ class GameState(Enum):
     PAUSED = auto()
     CONFIRM_QUIT = auto()
     GAME_OVER = auto()
+    HIGHSCORES = auto()
     SETTINGS = auto()
     TUTORIAL = auto()
     BOSS_CHOICE = auto()

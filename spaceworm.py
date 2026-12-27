@@ -293,6 +293,8 @@ class WormBossFight(BossFight):
         self.charge_start = pygame.Vector2(0, 0)
         self.charge_dir = pygame.Vector2(1, 0)
 
+        self.boss_id = "worm"
+
     def change_phase(self, new_phase):
         super().change_phase(new_phase)
 
@@ -308,11 +310,9 @@ class WormBossFight(BossFight):
             self.step_timer = 0.0
             self._start_next_telegraph()
 
-        if new_phase is BossPhase.RESOLVE:
-            self.resolve_started = False
 
         if new_phase is BossPhase.OUTRO:
-            pass
+            self.sequence.start(STEPS[f"allyworm_{self.result}"], self.player)
 
     def update_inspect(self, dt):
         if self.ally is not None and self.ally.health > 0:
@@ -369,60 +369,17 @@ class WormBossFight(BossFight):
                 self.attack_step = "TELEGRAPH"
                 self.step_timer = 0.0
 
-    def update_resolve(self, dt):
-        # 1. play death anim first
-        if not self.boss.done:
-            self.boss.death_anim(dt)
-            return
+    def position_ally_for_resolve(self):
+        center = pygame.Vector2(self.world.width * 0.5, self.world.height * 0.4)
+        self.ally.home_pos = center.copy()
+        self.ally.position.update(center)
+        self.ally.invulnerable = False
 
-        # 2. once boss finishes exploding, trigger crew dialogue and bring ally back
-        if not self.resolve_started:
-            self.resolve_started = True
-            self.sequence.start(STEPS["boss_resolve"], self.player)    
+        for i, seg in enumerate(self.ally.segments):
+            seg.position = center - pygame.Vector2(i * self.ally.spacing, 0)
+        self.ally.can_interact = True
+        self.ally.prompt_text = "[F] Approach"
 
-            if self.ally is not None and self.ally.health > 0:
-                center = pygame.Vector2(self.world.width * 0.5, self.world.height * 0.4)
-                self.ally.home_pos = center.copy()
-                self.ally.position.update(center)
-                self.ally.invulnerable = False
-
-                for i, seg in enumerate(self.ally.segments):
-                    seg.position = center - pygame.Vector2(i * self.ally.spacing, 0)
-                self.ally.can_interact = True
-                self.ally.prompt_text = "[F] Approach"
-
-            else:
-                # ally already died during the fight - go straight to outro after dialouge
-                self.flags["ally_died_first"] = True
-            return
-
-        # 2a (BossFight.update waits here until steps["boss_resolve"] is finished)
-        if self.flags.get("ally_died_first"):
-            self.change_phase(BossPhase.OUTRO)
-            return
-
-        # 2b (if execution beat just played move to outro now)
-        if self.flags.get("ally_killed"):
-            self.change_phase(BossPhase.OUTRO)
-            return
-
-
-        # 3. player has agency. ally idle animation while player either interacts or attacks
-        if self.ally is not None and self.ally.health > 0:
-            self.ally.check_proximity(self.player.position)
-            self.ally.idle_anim(dt)
-        else:
-            # player kills ally during resolve
-            self.flags["ally_killed"] = True
-            self.change_phase(BossPhase.OUTRO)
-
-    def outcome(self):
-        if self.flags.get("ally_died_first"):
-            return "allyworm_collateral"                          # killed ally during the fight
-        elif self.flags.get("ally_killed"):
-            return "allyworm_executed"                          # executed ally during resolve
-        else:
-            return "allyworm_saved"                          # spared ally and interacted
     
     def _pick_edge_line(self):
         margin = 60
