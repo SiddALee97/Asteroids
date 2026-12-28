@@ -3,6 +3,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 import uuid
+from button import Button
+import viewport
 
 SCORES_FILE = Path("highscores.json")
 MAX_SCORES = 10
@@ -180,3 +182,28 @@ class InitialsPrompt:
         hint_surf = self.hint_font.render("ARROWS / WASD to pick    &   ENTER to save", True, "lightgray")
         hint_rect = hint_surf.get_rect(center = (cx, cy + 15))
         screen.blit(hint_surf, hint_rect)
+
+class ScoreRowButton(Button):
+    def __init__(self, x, y, width, height, rank: int, entry: dict, font, base_color="gray", hover_color="white", text_color="black"):
+        # Pass empty text to parent since we render 3 separate columns
+        super().__init__(x, y, width, height, "", font, base_color, hover_color, text_color)
+        self.entry = entry
+
+        # Pre-render the 3 columns once (just like your base Button does!)
+        self.rank_surf = self.font.render(f"#{rank}", True, self.text_color)
+        self.name_surf = self.font.render(entry["name"], True, self.text_color)
+        self.score_surf = self.font.render(f"{entry['score']:,}", True, self.text_color)
+
+        # Anchor each column to exact x-coordinates relative to self.rect
+        self.rank_rect = self.rank_surf.get_rect(midleft=(self.rect.left + 20, self.rect.centery))
+        self.name_rect = self.name_surf.get_rect(midleft=(self.rect.left + 95, self.rect.centery))
+        self.score_rect = self.score_surf.get_rect(midright=(self.rect.right - 20, self.rect.centery))
+
+    def draw(self, screen):
+        mouse_pos = viewport.mouse_pos()
+        color = self.hover_color if self.rect.collidepoint(mouse_pos) else self.base_color
+
+        pygame.draw.rect(screen, color, self.rect, border_radius=5)
+        screen.blit(self.rank_surf, self.rank_rect)
+        screen.blit(self.name_surf, self.name_rect)
+        screen.blit(self.score_surf, self.score_rect)

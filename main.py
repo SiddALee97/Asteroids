@@ -38,7 +38,7 @@ from shockwave import Shockwave
 from explosion import Explosion
 from pickups import Pickup
 from upgrades import Upgrade
-from score import ScoreKeeper, InitialsPrompt
+from score import ScoreKeeper, InitialsPrompt, ScoreRowButton
 from cluster import Cluster
 from portal import Portal
 from spaceworm import SpaceWorm, BossWorm, AllyWorm, WormBossFight
@@ -205,9 +205,12 @@ def main():
         )
 
     state_stack = []
-    def push_state(new_state):
-        nonlocal game_state
+    def push_state(new_state, keeper = None):
+        nonlocal game_state, selected_entry, highscore_rows
         state_stack.append(game_state)       # save current state in a stack
+        if new_state is GameState.HIGHSCORES:   # generate the highscore buttons on gamestate change
+            selected_entry = None
+            highscore_rows = enter_highscores(keeper)
         game_state = new_state
     def pop_state():
         nonlocal game_state
@@ -230,6 +233,54 @@ def main():
         # single place for event handling
         hints.on_event(name)                    # hints listen for events and show hints
         trigger(sequence, name, player)         # tutorial sequence listens for events and advances if the event is relevant
+
+    #----------------- highscores -----------------
+    # using a helper to generate the buttons when gamestate changes
+    def enter_highscores(score_keeper):
+
+        highscore_rows = []
+        start_y = 150
+        screen_center_x = SCREEN_WIDTH // 2
+        row_width = 420
+        row_height = 44
+        spacing_y = 52
+        col_gap = 40
+
+        # Center both columns symmetrically around center_x
+        left_col_x = screen_center_x - (col_gap // 2) - row_width
+        right_col_x = screen_center_x + (col_gap // 2)
+
+        for i, entry in enumerate(score_keeper.high_scores):
+            col = i // 5   # 0 for #1-5 and 1 for #6-10
+            row = i % 5    # vertical slot
+
+            x = left_col_x if (i < 5) else right_col_x
+            y = start_y + (row * spacing_y)
+
+
+
+            # high light the run player just finished
+            is_latest = (entry.get("id") == score_keeper.last_run_id)
+            base_clr = "cyan" if is_latest else "gray"
+
+            btn = ScoreRowButton(
+                x = x,
+                y = y,
+                width = row_width,
+                height = row_height,
+                rank = i + 1,
+                entry = entry,
+                font = font,
+                base_color = base_clr,
+                hover_color = "white",
+            )
+            highscore_rows.append(btn)
+
+        return highscore_rows
+
+    selected_entry = None
+    highscore_rows = []
+
 
     # create asteroid field now so it runs on the menu for background
     field = AsteroidField()
@@ -372,6 +423,7 @@ def main():
     drone_spawn_timer = DRONE_SPAWN_COOLDOWN
     # cluster initial timer
     cluster_spawn_timer = CLUSTER_SPAWN_COOLDOWN
+    score_keeper = ScoreKeeper()
 
     #======================= MENU UI ================================
     #                 (on block per screen)
@@ -388,14 +440,16 @@ def main():
     #--------------- main menu ----------------
     play_button = Button(center_x, center_y - 100, btn_width, btn_height, "Commence", font, "darkgray", "cyan")
     menu_settings_button = Button(center_x, center_y - 30, btn_width, btn_height, "Settings", font, "darkgrey", "cyan")
-    quit_button = Button(center_x, center_y + 40, btn_width, btn_height, "Quit", font, "darkgray", "cyan")   
-    menu_buttons = [play_button, menu_settings_button, quit_button]
+    highscores_button = Button(center_x, center_y + 40, btn_width, btn_height, "Highscores", font, "darkgray", "cyan")   
+    quit_button = Button(center_x, center_y + 110, btn_width, btn_height, "Quit", font, "darkgray", "cyan")
+    menu_buttons = [play_button, menu_settings_button, highscores_button, quit_button]
 
     #----------------- game over -----------------------
     game_over_r = Button(center_x, center_y - 100, btn_width, btn_height, "Restart", font, "darkgray", "cyan")
     game_over_m = Button(center_x, center_y - 30, btn_width, btn_height, "Main Menu", font, "darkgray", "cyan")
-    game_over_settings_button = Button(center_x, center_y + 40, btn_width, btn_height, "Settings", font, "darkgrey", "cyan")  
-    game_over_buttons = [game_over_r, game_over_m, game_over_settings_button]
+    game_over_settings_button = Button(center_x, center_y + 110, btn_width, btn_height, "Settings", font, "darkgrey", "cyan")  
+    game_over_buttons = [game_over_r, game_over_m, highscores_button, game_over_settings_button]
+
 
     #---------------- pause ------------------
     pause_m = Button(center_x, center_y + 10, btn_width, btn_height, "Main Menu", font, "darkgray", "cyan")
@@ -486,6 +540,8 @@ def main():
                         sys.exit()
                     elif menu_settings_button.is_clicked(event):
                         push_state(GameState.SETTINGS)
+                    elif highscores_button.is_clicked(event):
+                        push_state(GameState.HIGHSCORES, keeper = score_keeper)
 
                 elif game_state == GameState.GAME_OVER:
 
@@ -509,6 +565,8 @@ def main():
                         break
                     elif game_over_settings_button.is_clicked(event):
                         push_state(GameState.SETTINGS)
+                    elif highscores_button.is_clicked(event):
+                        push_state(GameState.HIGHSCORES, keeper = score_keeper)
 
                 elif game_state == GameState.PAUSED:
                     if pause_m.is_clicked(event):
@@ -536,6 +594,13 @@ def main():
                         audio.set_sfx_volume(sfx_slider.value)
                     if back_button.is_clicked(event):
                         pop_state()
+
+                elif game_state is GameState.HIGHSCORES:
+
+                    for btn in highscore_rows:
+                        if btn.is_clicked(event):
+                            selected_entry = btn.entry
+                            break
 
                 elif game_state is GameState.TUTORIAL and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if sequence.waiting:
@@ -655,7 +720,11 @@ def main():
                             push_state(GameState.PAUSED)
                         elif game_state in (GameState.PAUSED, GameState.SETTINGS, GameState.MENU):
                             pop_state()
-                        
+                        elif game_state is GameState.HIGHSCORES:
+                            if selected_entry is not None:
+                                selected_entry = None
+                            else:
+                                pop_state()
 
                     if game_state == GameState.TUTORIAL:
                         if event.key == pygame.K_ESCAPE:
@@ -1105,7 +1174,7 @@ def main():
 
                 else:
                     # draw game over overlay text if initials prompt is not up
-                    menu_text = font.render("MAYDAY! MAYDAY! MAYDAY! - Press 'R' to Restart", True, "white")
+                    menu_text = font.render("MAYDAY! MAYDAY! MAYDAY!", True, "red")
                     text_rect = menu_text.get_rect(center=(SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 200))
                     score_text = font.render(f"Final Score: {score_keeper.score}", True, "white")
                     score_rect = score_text.get_rect(center=(SCREEN_WIDTH // 2, text_rect.bottom + 30))
@@ -1114,6 +1183,24 @@ def main():
 
                     for button in game_over_buttons:
                         button.draw(screen)
+
+            #---------------------------------- High Scores -----------------------------
+            elif game_state is GameState.HIGHSCORES:
+                updatable.update(dt)      # asteroid field keeps moving
+                field.update(dt, player, asteroids)
+                bg_far.update(dt)
+                bg_near.update(dt)
+
+                title = font.render("High Scores", True, "cyan")
+                title_rect = title.get_rect(center = (SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 300))
+                screen.blit(title, title_rect)
+                if highscore_rows == []:
+                    empty_text = font.render("No runs recorded", True, "white")
+                    empty_rect = empty_text.get_rect(center = (SCREEN_WIDTH // 2, PLAY_HEIGHT // 2))
+                    screen.blit(empty_text, empty_rect)
+                else:
+                    for btn in highscore_rows:
+                        btn.draw(screen)
 
             #--------------------------------- PAUSED ------------------------------------
             elif game_state == GameState.PAUSED:
