@@ -207,3 +207,76 @@ class ScoreRowButton(Button):
         screen.blit(self.rank_surf, self.rank_rect)
         screen.blit(self.name_surf, self.name_rect)
         screen.blit(self.score_surf, self.score_rect)
+
+BOSS_NAMES = {
+    "worm": "Baby Worm",
+}
+
+OUTCOME_STYLES = {
+    "saved": ("SPARED", "cyan"),
+    "executed": ("EXECUTED", "tomato"),
+    "collateral": ("COLLATERAL", "orange"),
+}
+
+class RunDetailCard:
+    def __init__(self, width=520, height=380):
+        self.rect = pygame.Rect(0, 0, width, height)
+        self.title_font = pygame.font.Font(None, 44)
+        self.header_font = pygame.font.Font(None, 30)
+        self.body_font = pygame.font.Font(None, 26)
+        self.hint_font = pygame.font.Font(None, 22)
+
+    def draw(self, screen, entry: dict):
+        # Center panel dynamically on screen
+        self.rect.center = (screen.get_width() // 2, screen.get_height() // 2)
+
+        # Panel background and border (matching your sci-fi HUD aesthetic)
+        pygame.draw.rect(screen, (18, 22, 30), self.rect, border_radius=8)
+        pygame.draw.rect(screen, "cyan", self.rect, width=2, border_radius=8)
+
+        x_left = self.rect.left + 28
+        y = self.rect.top + 24
+
+        # 1. Header: Name & Score
+        header_surf = self.title_font.render(f"{entry['name']}  —  {entry['score']:,}", True, "yellow")
+        screen.blit(header_surf, (x_left, y))
+        y += 40
+
+        # 2. Date & Damage Multiplier
+        stats = entry.get("stats", {})
+        date_str = entry.get("date", "Unknown Date")
+        dmg = stats.get("damage_mult", 1.0)
+
+        sub_surf = self.body_font.render(f"Date: {date_str}    |    Damage Mult: {dmg:.1f}x", True, "lightgray")
+        screen.blit(sub_surf, (x_left, y))
+        y += 38
+
+        # Divider line
+        pygame.draw.line(screen, (60, 70, 90), (x_left, y), (self.rect.right - 28, y), 2)
+        y += 20
+
+        # 3. Boss Encounter Breakdown
+        section_surf = self.header_font.render("BOSS ENCOUNTERS", True, "white")
+        screen.blit(section_surf, (x_left, y))
+        y += 34
+
+        boss_results = stats.get("boss_results", {})
+        if not boss_results:
+            empty_surf = self.body_font.render("No boss encounters recorded.", True, "gray")
+            screen.blit(empty_surf, (x_left + 12, y))
+        else:
+            for boss_id, outcome in boss_results.items():
+                boss_label = BOSS_NAMES.get(boss_id, boss_id.title())
+                status_text, status_color = OUTCOME_STYLES.get(outcome, (outcome.upper(), "white"))
+
+                name_surf = self.body_font.render(f"• {boss_label}:", True, "white")
+                status_surf = self.body_font.render(status_text, True, status_color)
+
+                screen.blit(name_surf, (x_left + 12, y))
+                screen.blit(status_surf, (x_left + 240, y))
+                y += 30
+
+        # 4. Close Hint at Bottom
+        hint_surf = self.hint_font.render("Click outside or press ESC to close", True, "gray")
+        hint_rect = hint_surf.get_rect(center=(self.rect.centerx, self.rect.bottom - 22))
+        screen.blit(hint_surf, hint_rect)

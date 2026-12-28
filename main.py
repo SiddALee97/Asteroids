@@ -38,7 +38,7 @@ from shockwave import Shockwave
 from explosion import Explosion
 from pickups import Pickup
 from upgrades import Upgrade
-from score import ScoreKeeper, InitialsPrompt, ScoreRowButton
+from score import ScoreKeeper, InitialsPrompt, ScoreRowButton, RunDetailCard
 from cluster import Cluster
 from portal import Portal
 from spaceworm import SpaceWorm, BossWorm, AllyWorm, WormBossFight
@@ -430,6 +430,7 @@ def main():
     btn_width, btn_height = 330, 50
     center_x = (SCREEN_WIDTH // 2) - (btn_width // 2)
     center_y = PLAY_HEIGHT // 2
+    detail_card = RunDetailCard()
 
 
     #--------------- settings screen ---------------------
@@ -596,6 +597,10 @@ def main():
                         pop_state()
 
                 elif game_state is GameState.HIGHSCORES:
+                    if selected_entry is not None:
+                        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                            if not detail_card.rect.collidepoint(event.pos):
+                                selected_entry = None
 
                     for btn in highscore_rows:
                         if btn.is_clicked(event):
@@ -1201,6 +1206,12 @@ def main():
                 else:
                     for btn in highscore_rows:
                         btn.draw(screen)
+
+                if selected_entry is not None:
+                    dim.fill((0, 0, 0, 175))
+                    screen.blit(dim, (0, 0))
+                    detail_card.draw(screen, selected_entry)
+
 
             #--------------------------------- PAUSED ------------------------------------
             elif game_state == GameState.PAUSED:
