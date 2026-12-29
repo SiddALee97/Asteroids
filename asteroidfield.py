@@ -5,8 +5,9 @@ import pygame
 from asteroid import Asteroid
 from constants import *
 from enum import Enum, auto
+from typing import TypeAlias
 
-Edge = tuple[pygame.Vector2, Callable[[float], pygame.Vector2]]
+Edge: TypeAlias = tuple[pygame.Vector2, Callable[[float], pygame.Vector2]]
 
 
 class SpawnMode(Enum):
@@ -50,6 +51,8 @@ class AsteroidField(pygame.sprite.Sprite):
         self.spawn_rate_timer = 0.0
         self.spawn_rate = ASTEROID_SPAWN_RATE_SECONDS
         self.active = True
+        self.intesity = 1.0
+        self.speed_mult = 1.0
 
         # spawn state 
         self.mode = SpawnMode.DEFAULT
@@ -137,6 +140,9 @@ class AsteroidField(pygame.sprite.Sprite):
             self.spawn_rate_timer = 0
             self.spawn_rate = max(self.spawn_rate * ASTEROID_SPAWN_RATE_SCALE, 1.0)
 
+            self.intesity += 0.1
+            self.speed_mult = min(1.0 + (self.intesity - 1) * 0.25, 2.0)
+
         # Cycle through modes once enabled
         if self.dynamic_enabled:
             if self.mode is SpawnMode.CALM:
@@ -165,7 +171,7 @@ class AsteroidField(pygame.sprite.Sprite):
         if self.spawn_timer > self.spawn_rate / world.scale:
             self.spawn_timer = 0.0
             edge = random.choice(self.edges)
-            speed = random.randint(40, 100)
+            speed = int(random.randint(40, 100) * self.speed_mult)
             velocity = edge[0].rotate(random.randint(-30, 30)) * speed
             position = edge[1](random.uniform(0, 1))
             tier = random.randint(0, ASTEROID_SPAWN_TIERS - 1)
@@ -179,13 +185,13 @@ class AsteroidField(pygame.sprite.Sprite):
             lane_jitter = random.uniform(-0.08, 0.08)
             t = max(0.05, min(0.95, self.belt_lane + lane_jitter))
             position = self.belt_edge[1](t)
-            speed = random.randint(150, 210)
+            speed = int(random.randint(150, 210) * self.speed_mult)
             velocity = self.belt_edge[0].rotate(self.belt_angle) * speed
             tier = random.randint(0, max(0, ASTEROID_SPAWN_TIERS - 2))
             self.spawn(tier, position, velocity)
 
     def _spawn_cluster_pocket(self) -> None:
-        # Spawns 4–5 asteroids tightly grouped around a single entry point
+        # Spawns 4–10 asteroids tightly grouped around a single entry point
         edge = random.choice(self.edges)
         anchor_pos = edge[1](random.uniform(0.15, 0.85))
         base_vel = edge[0].rotate(random.randint(-25, 25)) * random.randint(55, 85)
@@ -202,7 +208,7 @@ class AsteroidField(pygame.sprite.Sprite):
             self.spawn_timer = 0.0
             edge = random.choice(self.edges)
             position = edge[1](random.uniform(0.1, 0.9))
-            speed = random.randint(260, 340)
+            speed = int(random.randint(260, 340) * self.speed_mult)
             velocity = edge[0].rotate(random.randint(-12, 12)) * speed
             tier = random.randint(0, ASTEROID_SPAWN_TIERS - 1)
             self.spawn(tier, position, velocity)

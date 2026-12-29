@@ -26,6 +26,9 @@ class Comms:
 
         self.alerts = []
         self.alert_font = None
+        self.msg_font = None
+        self.standby_font = None
+
 
     def alert(self, text):
         self.alerts.append([text, 0.0])
@@ -161,15 +164,17 @@ class Comms:
 
 
         if self.current_message is None:
-            self.font = pygame.font.Font("assets/fonts/upheavtt.ttf", 24)
-            surf = self.font.render("STANDBY", True, (110, 75, 25))
+            if self.standby_font is None:    
+                self.standby_font = pygame.font.Font("assets/fonts/upheavtt.ttf", 24)
+            surf = self.standby_font.render("STANDBY", True, (110, 75, 25))
             text_rect = surf.get_rect(center=comms_screen.center)
             screen.blit(surf, text_rect)
 
         else:
-            # Draw the current message up to the number of characters typed
-            self.font = pygame.font.Font("assets/fonts/upheavtt.ttf", 16)
-            lines = self.wrap_text(self.current_message, self.font, comms_screen.width - 16)  
+                # Draw the current message up to the number of characters typed
+            if self.msg_font is None:
+                self.msg_font = pygame.font.Font("assets/fonts/upheavtt.ttf", 16)
+            lines = self.wrap_text(self.current_message, self.msg_font, comms_screen.width - 16)  
             remaining = int(self.chars)
             y = comms_screen.y + 8
             for line in lines:

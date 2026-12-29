@@ -78,15 +78,25 @@ def open_panel_for(key : str):
         panel = barry_panel
     if panel.state not in (PanelState.OPEN, PanelState.OPENING):
         panel.set_state(PanelState.OPENING)
-    
+
+def reset_hud():
+    global _last_rotation, _last_velocity, _kick, _shake
+    _last_rotation = None
+    _last_velocity = None
+    _shake = 0.0
+    _kick = pygame.Vector2(0, 0)
+    for s in (comms_spring, harry_spring, barry_spring):
+        s.reset()
 
 def update_hud(dt, player):
 
     global _last_rotation, _last_velocity, _hud_time, _kick, _shake
 
-    if player is None or dt <= 0:
+    if player is None or not player.alive() or dt <= 0:
         _last_rotation = None
         _last_velocity = None
+        _shake = 0.0
+        _kick = pygame.Vector2(0, 0)
         for s in (comms_spring, harry_spring, barry_spring):
             s.reset()
         return
@@ -134,7 +144,7 @@ def update_hud(dt, player):
 def kick_hud(direction):
     global _kick, _shake
     if direction.length_squared() == 0:
-        direction = pygame.Vector2(1, 0).rotate(random.unifrom(0, 360))
+        direction = pygame.Vector2(1, 0).rotate(random.uniform(0, 360))
     _kick = direction.normalize() * HUD_HIT_KICK
     _shake = 1.0
 

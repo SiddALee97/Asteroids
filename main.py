@@ -50,7 +50,7 @@ from background import BackgroundLayer
 from comms import hud_comms
 from hud import (
     comms_rect, harry_panel, barry_panel, update_hud, kick_hud, PanelState,
-    mouse_over_panel, open_panel_for,
+    mouse_over_panel, open_panel_for, reset_hud,
 )
 from upgrades_shop import affordable_slots
 
@@ -184,6 +184,7 @@ def main():
         world.reset_base()
         camera.fit_world(instant=True)
         hud_comms.reset()
+        reset_hud()
         harry_panel.reset()
         barry_panel.reset()
         hints.reset()
@@ -208,6 +209,10 @@ def main():
     def push_state(new_state, keeper = None):
         nonlocal game_state, selected_entry, highscore_rows
         state_stack.append(game_state)       # save current state in a stack
+
+        if game_state is GameState.GAME_OVER:     # stop hud shake after any switch from gameover
+            reset_hud()
+
         if new_state is GameState.HIGHSCORES:   # generate the highscore buttons on gamestate change
             selected_entry = None
             highscore_rows = enter_highscores(keeper)
@@ -1171,6 +1176,7 @@ def main():
             elif game_state == GameState.GAME_OVER:
                 updatable.update(dt)    # explosion particles keep moving
                 field.update(dt, player, asteroids)
+                hud_comms.update(dt)
 
                 # update and draw initials prompt
                 if initials_prompt is not None:
