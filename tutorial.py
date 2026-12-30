@@ -73,6 +73,10 @@ STEPS = {
         Beat("harry", "HARRY: Oh we should definitely check it out!", key="portal_spawned"),
         Beat("barry", "BARRY: Hmmm.", key="portal_spawned"),
     ],
+    "portal": [
+        Beat("barry", "BARRY: I'm gettting another surge in radiation.", key = None),
+        Beat("harry", "HARRY: Oh sick! Maybe it's another portal B.", key = None),
+    ],
     "boss_contact": [
         Beat("barry", "BARRY: What is this weird worm-like creature.", zoom = 3, key = None),
         Beat("harry", "HARRY: I don't know but I like its groove.", zoom = 3, key = None),

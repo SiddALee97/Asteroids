@@ -71,6 +71,12 @@ class AsteroidField(pygame.sprite.Sprite):
         self.dynamic_enabled = True
         self.roll_next_mode()
 
+    def consume_encounter(self) -> bool:
+        if self.encounter_pending:
+            self.encounter_pending = False
+            return True
+        return False
+
     def spawn(
         self, tier: int, position: pygame.Vector2, velocity: pygame.Vector2
     ) -> None:
@@ -78,6 +84,9 @@ class AsteroidField(pygame.sprite.Sprite):
         asteroid.velocity = velocity
 
     def set_mode(self, new_mode: SpawnMode) -> None:
+        # reset pending flag
+        if self.mode is SpawnMode.CALM:
+            self.encounter_pending = False
         self.mode = new_mode
         self.spawn_timer = 0.0
 
@@ -88,8 +97,9 @@ class AsteroidField(pygame.sprite.Sprite):
             self.mode_timer = random.uniform(8.0, 12.0)
 
         elif new_mode is SpawnMode.GROUP:
-            amount = random.randint(2, 6)
-            for i in range(amount):
+            amount = random.randint(2, 4)
+            intensity_scale = (self.intesity - 1) // 0.1
+            for i in range(amount + int(intensity_scale)):
                 self._spawn_group_pocket()
             self.mode_timer = random.uniform(8.0, 11.0)
 
@@ -102,7 +112,8 @@ class AsteroidField(pygame.sprite.Sprite):
         elif new_mode is SpawnMode.CALM:
             # Stop cycling Hold CALM and flag main.py to trigger an encounter
             self.mode_timer = 0.0
-            # ToDo: self.encounter_pending = True
+            self.intesity += 0.1
+            self.encounter_pending = True
             self.mode_timer = random.uniform(6.0, 8.0)
 
 
@@ -112,8 +123,11 @@ class AsteroidField(pygame.sprite.Sprite):
             SpawnMode.DEFAULT,
             SpawnMode.BELT,
             SpawnMode.BELT,
+            SpawnMode.BELT,
             SpawnMode.GROUP,
             SpawnMode.GROUP,
+            SpawnMode.COMET,
+            SpawnMode.COMET,
             SpawnMode.COMET,
             SpawnMode.CALM,
         ]

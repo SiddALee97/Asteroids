@@ -172,7 +172,7 @@ def main():
     AsteroidField.containers = ()
     Asteroid.containers = (updatable, drawable, asteroids)
     Player.containers = (updatable, drawable)
-    ScoreKeeper.containers = (drawable,)
+    ScoreKeeper.containers = ()
     Explosion.containers = (drawable, updatable)
     Upgrade.containers = (upgrades, drawable, updatable)
     CargoDrone.containers = (drawable, updatable, cargo_drones)
@@ -939,6 +939,7 @@ def main():
 
                         player.input_locked = False
                         field.active = True
+                        field.intesity += 0.1
                         field.enable_dynamic_modes()
                         game_state = GameState.PLAYING
 
@@ -1040,17 +1041,28 @@ def main():
 
                 # ---- check for portal spawn ----
                 
-                if not portal_spawned and portal_timer >= PORTAL_MIN_SPAWN_TIME and sum(player.levels.values()) >= PORTAL_MIN_UPGRADES and run_state.has_next_boss():
-                    portal_spawned = True
-                    event_triggered("portal_spawned")
-                    field.enable_dynamic_modes()
-                    Portal(random.uniform(0, world.width), random.uniform(0, world.height))
-                    portal_timer = 0.0
-
-                # update portal timer and reset flag
-                if len(portals) == 0 and run_state.has_next_boss():
-                    portal_spawned = False
+                # 1. First-time onboarding portal (runs only once per run)
+                if not field.dynamic_enabled:
                     portal_timer += dt
+                    if (
+                        portal_timer >= PORTAL_MIN_SPAWN_TIME
+                        and player.levels["LASER"] > 0
+                        and player.levels["ABILITY"] > 0
+                        and run_state.has_next_boss()
+                    ):
+                        event_triggered("portal_spawned")
+                        Portal(random.uniform(150, world.width - 150), random.uniform(150, world.height - 150))
+                        field.enable_dynamic_modes()  # Hands control over to dynamic phases
+
+                if field.dynamic_enabled and len(portals) == 0 and len(interactables) == 0:
+                    if field.consume_encounter():
+                        options = run_state.get_available_encounters()
+                        if options:
+                            picked = random.choice(options)
+
+                            if picked == "BOSS_PORTAL":
+                                event_triggered("portal")
+                                Portal(random.uniform(150, world.width - 150), random.uniform(150, world.height - 150))
 
 
                 # ---- cargo drone spawning (max one at a time) ----
@@ -1286,6 +1298,9 @@ def main():
             # runtime tracker
             if game_state in (GameState.PLAYING, GameState.BOSS):
                 run_state.update(dt)
+
+            # score keeper
+            score_keeper.draw(screen, run_state)
 
             debug.draw(screen, player,
                        {"asteroids": asteroids, "drones": cargo_drones,

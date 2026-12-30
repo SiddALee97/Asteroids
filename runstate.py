@@ -26,6 +26,21 @@ class RunState():
     def update(self, dt):
         self.runtime += dt
 
+    def get_available_encounters(self):
+        encounters = []
+
+        if self.has_next_boss():
+            encounters.append("BOSS_PORTAL")
+
+            # ToDo: add more encounters
+
+        # if self.worm_swarms_enabled:
+            # encounters.append("WORM_SWARM")
+
+        # encounters.append("DERELICT_SHIP")
+
+        return encounters
+
     def record_asteroid_destroyed(self, count: int = 1):
         self.asteroids_destroyed += count
 

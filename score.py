@@ -9,6 +9,16 @@ import viewport
 SCORES_FILE = Path("highscores.json")
 MAX_SCORES = 10
 
+def format_runtime(seconds: float) -> str:
+    total = int(seconds)
+    mins, secs = divmod(total, 60)
+    hours, mins = divmod(mins, 60)
+    if hours > 0:
+        return f"{hours}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
+
+
+
 class ScoreKeeper(pygame.sprite.Sprite):
     def __init__(self):
         # read containers in main.py and set automatically
@@ -93,7 +103,7 @@ class ScoreKeeper(pygame.sprite.Sprite):
         # we dont move score but pygame groups need an update method
         pass
 
-    def draw(self, screen):
+    def draw(self, screen, run_state = None):
         # render score text
         score_surface = self.font.render(f"Score: {self.score}", True, "white")
         # position it on screen (top-left corner with 10px margin)
@@ -105,7 +115,13 @@ class ScoreKeeper(pygame.sprite.Sprite):
         # position it on screen under score
         screen.blit(high_score_surface, (10, 40))
 
-
+        # render runtime
+        if run_state is not None:
+            time_str = format_runtime(run_state.runtime)
+            time_surf = self.highscore_font.render(time_str, True, "lightgray")
+            # offset left from the edge to avoid debuf fps counter
+            time_rect = time_surf.get_rect(topright = (screen.get_width() - 75, 10))
+            screen.blit(time_surf, time_rect)
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-"
 
@@ -218,14 +234,6 @@ OUTCOME_STYLES = {
     "collateral": ("COLLATERAL", "orange"),
 }
 
-def format_runtime(seconds: float) -> str:
-    total = int(seconds)
-    mins, secs = divmod(total, 60)
-    hours, mins = divmod(mins, 60)
-    if hours > 0:
-        return f"{hours}:{mins:02d}:{secs:02d}"
-    return f"{mins:02d}:{secs:02d}"
-
 
 class RunDetailCard:
     def __init__(self, width=560, height=380):
@@ -235,13 +243,6 @@ class RunDetailCard:
         self.body_font = pygame.font.Font(None, 26)
         self.hint_font = pygame.font.Font(None, 22)
 
-    def format_runtime(seconds: float) -> str:
-        total = int(seconds)
-        mins, secs = divmod(total, 60)
-        hours, mins = divmod(mins, 60)
-        if hours > 0:
-            return f"{hours}:{mins:02d}:{secs:02d}"
-        return f"{mins:02d}:{secs:02d}"
 
     def draw(self, screen, entry: dict):
         # Center panel dynamically on screen
