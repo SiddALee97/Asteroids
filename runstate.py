@@ -16,6 +16,23 @@ class RunState():
         self.damage_mult = 1.0
         self.worm_swarms_enabled = False
 
+        # stats and trackers
+        self.asteroids_destroyed = 0
+        self.death_cause = "Unknown"    # default fallback
+        self.runtime = 0.0
+        self.scrap_collected = 0
+        self.salvage_collected = 0
+
+    def update(self, dt):
+        self.runtime += dt
+
+    def record_asteroid_destroyed(self, count: int = 1):
+        self.asteroids_destroyed += count
+
+    def record_death(self, cause: str):
+        # guard against overwrite for overlapping objects in single frame
+        if self.death_cause == "Unknown":
+            self.death_cause = cause
 
     def has_next_boss(self):
         # used by portal spawner to check if boss queue is empty
@@ -38,4 +55,9 @@ class RunState():
         return {
             "boss_results": dict(self.boss_results),
             "damage_mult": self.damage_mult,
+            "asteroids_destroyed": self.asteroids_destroyed,
+            "death_cause": self.death_cause,
+            "runtime": round(self.runtime, 1),
+            "scrap_collected": self.scrap_collected,
+            "salvage_collected": self.salvage_collected,
         }

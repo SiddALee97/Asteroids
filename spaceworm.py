@@ -175,6 +175,10 @@ class AllyWorm(InteractableMixin, SpaceWorm):
         self.move_along(dt)
 
 class BossWorm(SpaceWorm):
+    # class level death cause to be displayed in run details
+    death_label = "Devoured by a Leviathon Space Worm"
+
+
     # massive boss variant
     def __init__(self, x: float, y: float, world):
         super().__init__(

@@ -189,7 +189,7 @@ class ScoreRowButton(Button):
         super().__init__(x, y, width, height, "", font, base_color, hover_color, text_color)
         self.entry = entry
 
-        # Pre-render the 3 columns once (just like your base Button does!)
+        # Pre-render the 3 columns once 
         self.rank_surf = self.font.render(f"#{rank}", True, self.text_color)
         self.name_surf = self.font.render(entry["name"], True, self.text_color)
         self.score_surf = self.font.render(f"{entry['score']:,}", True, self.text_color)
@@ -218,47 +218,104 @@ OUTCOME_STYLES = {
     "collateral": ("COLLATERAL", "orange"),
 }
 
+def format_runtime(seconds: float) -> str:
+    total = int(seconds)
+    mins, secs = divmod(total, 60)
+    hours, mins = divmod(mins, 60)
+    if hours > 0:
+        return f"{hours}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
+
+
 class RunDetailCard:
-    def __init__(self, width=520, height=380):
+    def __init__(self, width=560, height=380):
         self.rect = pygame.Rect(0, 0, width, height)
         self.title_font = pygame.font.Font(None, 44)
         self.header_font = pygame.font.Font(None, 30)
         self.body_font = pygame.font.Font(None, 26)
         self.hint_font = pygame.font.Font(None, 22)
 
+    def format_runtime(seconds: float) -> str:
+        total = int(seconds)
+        mins, secs = divmod(total, 60)
+        hours, mins = divmod(mins, 60)
+        if hours > 0:
+            return f"{hours}:{mins:02d}:{secs:02d}"
+        return f"{mins:02d}:{secs:02d}"
+
     def draw(self, screen, entry: dict):
         # Center panel dynamically on screen
         self.rect.center = (screen.get_width() // 2, screen.get_height() // 2)
 
-        # Panel background and border (matching your sci-fi HUD aesthetic)
+        # Panel background and border 
         pygame.draw.rect(screen, (18, 22, 30), self.rect, border_radius=8)
         pygame.draw.rect(screen, "cyan", self.rect, width=2, border_radius=8)
 
         x_left = self.rect.left + 28
+        x_right = self.rect.right - 28
         y = self.rect.top + 24
 
-        # 1. Header: Name & Score
+        # 1. Header: Name & Score (top left) + Cause of Death (top right)
         header_surf = self.title_font.render(f"{entry['name']}  —  {entry['score']:,}", True, "yellow")
         screen.blit(header_surf, (x_left, y))
-        y += 40
 
-        # 2. Date & Damage Multiplier
+        
         stats = entry.get("stats", {})
-        date_str = entry.get("date", "Unknown Date")
-        dmg = stats.get("damage_mult", 1.0)
+        death = stats.get("death_cause", "Unknown")
 
-        sub_surf = self.body_font.render(f"Date: {date_str}    |    Damage Mult: {dmg:.1f}x", True, "lightgray")
+        death_label_surf = self.hint_font.render(f"Cause of Death", True, "gray")
+        death_label_rect = death_label_surf.get_rect(topright = (x_right, y + 46))
+        screen.blit(death_label_surf, death_label_rect)
+
+        death_cause_surf = self.body_font.render(death, True, "salmon")
+        death_cause_rect = death_cause_surf.get_rect(topright = (x_right, y + 62))
+        screen.blit(death_cause_surf, death_cause_rect)
+        y += 46
+
+        # 1.b Sub Header: Date 
+        date_str = entry.get("date", "Unknown Date")
+        sub_surf = self.body_font.render(f"Date: {date_str}", True, "lightgray")
         screen.blit(sub_surf, (x_left, y))
+
+        # 1.c Sub Header: Runtime
+        runtime_str = format_runtime(stats.get("runtime", 0.0))
+        runtime_surf = self.hint_font.render(f"Runtime: {runtime_str}", True, "lightgray")
+        screen.blit(runtime_surf, (x_left, y + 20))
         y += 38
 
         # Divider line
-        pygame.draw.line(screen, (60, 70, 90), (x_left, y), (self.rect.right - 28, y), 2)
+        pygame.draw.line(screen, (60, 70, 90), (x_left, y), (x_right, y), 2)
         y += 20
 
-        # 3. Boss Encounter Breakdown
-        section_surf = self.header_font.render("BOSS ENCOUNTERS", True, "white")
-        screen.blit(section_surf, (x_left, y))
-        y += 34
+        # 3. Run Stats Section (2-column row)
+        stats_header = self.header_font.render("RUN STATS", True, "white")
+        screen.blit(stats_header, (x_left, y))
+        y += 32
+
+        dmg = stats.get("damage_mult", 1.0)
+        destroyed = stats.get("asteroids_destroyed", 0)
+
+        dmg_surf = self.body_font.render(f"Damage Mult: {dmg:.1f}x", True, "lightgray")
+        destroyed_surf = self.body_font.render(f"Asteroids Destroyed: {destroyed:,}", True, "lightgray")
+
+        screen.blit(dmg_surf, (x_left + 12, y))
+        screen.blit(destroyed_surf, (x_left + 240, y))
+        y += 38
+
+        scrap = stats.get("scrap_collected", 0)
+        salvage = stats.get("salvage_collected", 0)
+
+        scrap_surf = self.body_font.render(f"Scrap Collected: {scrap}", True, "lightgray")
+        salvage_surf = self.body_font.render(f"Salvage Collected: {salvage}", True, "lightgray")
+
+        screen.blit(scrap_surf, (x_left + 12, y))
+        screen.blit(salvage_surf, (x_left + 240, y))
+        y += 38
+
+        # 4. Boss Encounter Breakdown
+        boss_header = self.header_font.render("BOSS ENCOUNTERS", True, "white")
+        screen.blit(boss_header, (x_left, y))
+        y += 32
 
         boss_results = stats.get("boss_results", {})
         if not boss_results:

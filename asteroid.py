@@ -19,6 +19,9 @@ class Asteroid(CircleShape):
 
     # class level container populated in main()
     sprites = {}
+    # the death cause that will be displayed in run details
+    death_label = "Crushed by an Assroid"
+    counts_as_asteroid = True
 
     def __init__(self, x: float, y: float, tier: int, attribute = None) -> None:
         super().__init__(x, y, ASTEROID_SIZES[tier])

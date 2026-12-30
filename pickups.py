@@ -49,9 +49,10 @@ class Pickup(CircleShape):
 
         if self.kind == "SCRAP":
             player.scrap += self.amount
-
-        if self.kind == "SALVAGE":
+            player.run_state.scrap_collected += self.amount
+        elif self.kind == "SALVAGE":
             player.salvage += self.amount
+            player.run_state.salvage_collected += self.amount
 
     def draw(self, screen):
 

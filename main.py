@@ -59,7 +59,7 @@ from upgrades_shop import affordable_slots
 #============================== MODULE-LEVEL HELPERS ================
 
 
-def resolve_hit(source, target):
+def resolve_hit(source, target, run_state = None):
     # Connects any hit source to any target
     # source builds the Hit, target decides the result, source records it
     hit = source.make_hit()
@@ -69,6 +69,19 @@ def resolve_hit(source, target):
     source.register_hit(target, result)
     source.already_hit.update(result.spawned)
     # deleted upgrade check to handle it in asteroids.py
+
+    # adding counters and desc for destroyed outcomes depending what is destroyed
+    if result.outcome is HitOutcome.DESTROYED:
+
+        # player died
+        if hasattr(target, "run_state"):
+            cause = getattr(source, "death_label", "Unknown")
+            target.run_state.record_death(cause)
+
+        # asteroid destroyed
+        if getattr(target, "counts_as_asteroid", False) and run_state is not None:
+            run_state.record_asteroid_destroyed()
+
     return result
 
 def draw_reticle(screen, pos):
@@ -128,6 +141,7 @@ def main():
     pygame.init()
     
     font = pygame.font.Font("assets/fonts/future_earth.ttf", 36)
+    hint_font = pygame.font.Font("assets/fonts/future_earth.ttf", 18)
     hints = HintManager()
     sequence = Sequence(camera)
     run_state = RunState()
@@ -178,9 +192,12 @@ def main():
 
     def clear_map():
         nonlocal initials_prompt
-        for group in (updatable, drawable, interactables, cargo_drones, upgrades, asteroids, shots, shockwaves, clusters, pickups, portals):
+        for group in (
+            updatable, drawable, interactables, cargo_drones, upgrades,
+            asteroids, shots, shockwaves, clusters, pickups, portals
+        ):
             group.empty()
-        # every new game and every return to the menu starts from the normal
+
         world.reset_base()
         camera.fit_world(instant=True)
         hud_comms.reset()
@@ -190,20 +207,18 @@ def main():
         hints.reset()
         pending.clear()
         initials_prompt = None
-        field.active = True
-        field.dynamic_enabled = False
-        field.mode_timer = 0.0
+
         if boss_fight_manager is not None:
             boss_fight_manager.end()
 
     def new_game():
         clear_map()
-        return (
-            AsteroidField(),
-            Player(world.width / 2, world.height / 2, PLAYER_RADIUS),
-            ScoreKeeper(),
-            RunState()
-        )
+        fresh_run_state = RunState()
+        fresh_field = AsteroidField()
+        fresh_player = Player(world.width / 2, world.height / 2, PLAYER_RADIUS, fresh_run_state)
+        fresh_score_keeper = ScoreKeeper()
+
+        return fresh_field, fresh_player, fresh_score_keeper, fresh_run_state
 
     state_stack = []
     def push_state(new_state, keeper = None):
@@ -1144,7 +1159,7 @@ def main():
                     for shot in shots:
                         if shot.can_hit(obj) and shot.collides_with(obj):
                             log_event("asteroid_shot")
-                            result = resolve_hit(shot, obj)
+                            result = resolve_hit(shot, obj, run_state)
                             if result.outcome is HitOutcome.CHIPPED:
                                 audio.play(f"asteroid_chipped_{random.randint(1, 3)}")
                             if result.outcome is HitOutcome.DESTROYED:
@@ -1158,7 +1173,7 @@ def main():
                 for wave in shockwaves:
                     for obj in list(asteroids):
                         if obj not in wave.already_hit and wave.collides_with(obj):
-                            result = resolve_hit(wave, obj)
+                            result = resolve_hit(wave, obj, run_state)
                             score_keeper.add_points(result.points)
                             wave.already_hit.add(obj)
                     for drone in cargo_drones:
@@ -1205,6 +1220,9 @@ def main():
                 title = font.render("High Scores", True, "cyan")
                 title_rect = title.get_rect(center = (SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 300))
                 screen.blit(title, title_rect)
+                hint = hint_font.render("Press ESC to go back", True, "lightgray")
+                hint_rect = hint.get_rect(center = (SCREEN_WIDTH // 2, PLAY_HEIGHT // 2 - 250))
+                screen.blit(hint, hint_rect)
                 if highscore_rows == []:
                     empty_text = font.render("No runs recorded", True, "white")
                     empty_rect = empty_text.get_rect(center = (SCREEN_WIDTH // 2, PLAY_HEIGHT // 2))
@@ -1265,6 +1283,9 @@ def main():
             if game_state is GameState.PLAYING:
                 hints.draw(screen)
 
+            # runtime tracker
+            if game_state in (GameState.PLAYING, GameState.BOSS):
+                run_state.update(dt)
 
             debug.draw(screen, player,
                        {"asteroids": asteroids, "drones": cargo_drones,

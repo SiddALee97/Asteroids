@@ -88,8 +88,9 @@ class AsteroidField(pygame.sprite.Sprite):
             self.mode_timer = random.uniform(8.0, 12.0)
 
         elif new_mode is SpawnMode.GROUP:
-            self._spawn_cluster_pocket()
-            self._spawn_cluster_pocket()
+            amount = random.randint(2, 6)
+            for i in range(amount):
+                self._spawn_group_pocket()
             self.mode_timer = random.uniform(8.0, 11.0)
 
         elif new_mode is SpawnMode.COMET:
@@ -165,7 +166,7 @@ class AsteroidField(pygame.sprite.Sprite):
             self._update_belt()
         elif self.mode is SpawnMode.COMET:
             self._update_comet()
-        # CLUSTER and CALM don't spawn continuously—they let the player clear space
+        # CALM don't spawn continuously—they let the player clear space
 
     def _update_default(self) -> None:
         if self.spawn_timer > self.spawn_rate / world.scale:
@@ -190,7 +191,7 @@ class AsteroidField(pygame.sprite.Sprite):
             tier = random.randint(0, max(0, ASTEROID_SPAWN_TIERS - 2))
             self.spawn(tier, position, velocity)
 
-    def _spawn_cluster_pocket(self) -> None:
+    def _spawn_group_pocket(self) -> None:
         # Spawns 4–10 asteroids tightly grouped around a single entry point
         edge = random.choice(self.edges)
         anchor_pos = edge[1](random.uniform(0.15, 0.85))

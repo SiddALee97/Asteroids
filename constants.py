@@ -96,7 +96,6 @@ PLAYER_START_HULL = 5
 PLAYER_MASS = 20
 PLAYER_INVULNERABILITY_TIME = 1.5
 RAM_DAMAGE_CAP = 100
-ASTEROID_CONTACT_DAMAGE = (1, 1, 2) # damage for each tier as a tuple, must be same length as asteroid tiers
 PLAYER_CONTACT_RADIUS = 26
 SHIELD_BOUNCE = 0.1  
 
@@ -116,6 +115,7 @@ ASTEROID_MAX_SPEED = 400
 ASTEROID_MASS_EXPONENT = 1 
 ASTEROID_SPRITE_SCALE = 2.0
 ASTEROID_SPIN_RANGE = 60  # max degrees per second
+ASTEROID_CONTACT_DAMAGE = (1, 2, 3) # damage for each tier as a tuple, must be same length as asteroid tiers
 
 #----------------------- CLUSTER -----------------------#
 CLUSTER_SPAWN_COOLDOWN = 45

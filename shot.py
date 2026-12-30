@@ -7,9 +7,9 @@ from constants import SHOT_RADIUS, LINE_WIDTH, LASER_TRAIL_LENGTH, SHOT_SPRTIE_S
 
 
 class Shot(CircleShape):
-    def __init__(self, x, y, damage = 1, pierce = False, trail_length = LASER_TRAIL_LENGTH, kind = HitKind.SHOT, breakage = 1, force = 0):
+    def __init__(self, x, y, damage = 1, damage_mult = 1, pierce = False, trail_length = LASER_TRAIL_LENGTH, kind = HitKind.SHOT, breakage = 1, force = 0):
         super().__init__(x, y, SHOT_RADIUS)
-        self.damage = damage
+        self.damage = damage * damage_mult
         self.pierce = pierce
         self.already_hit = set()
         self.travelled = 0.0   # distance flown since spawn (limits the trail and may be used later)
