@@ -684,6 +684,7 @@ def main():
 
                         boss_fight_manager = BossClass(camera, sequence, world)
                         boss_fight_manager.start(player, ally_worm, boss_worm)
+                        run_state.start_boss_encounter(boss_fight_manager.boss_id)
 
                         game_state = GameState.BOSS
 

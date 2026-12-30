@@ -232,6 +232,7 @@ OUTCOME_STYLES = {
     "saved": ("SPARED", "cyan"),
     "executed": ("EXECUTED", "tomato"),
     "collateral": ("COLLATERAL", "orange"),
+    "failed": ("UNRESOLVED", "red"),
 }
 
 

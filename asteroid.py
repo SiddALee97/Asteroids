@@ -23,9 +23,11 @@ class Asteroid(CircleShape):
     death_label = "Crushed by an Assroid"
     counts_as_asteroid = True
 
-    def __init__(self, x: float, y: float, tier: int, attribute = None) -> None:
+    def __init__(self, x: float, y: float, tier: int, attribute = None, damage_mult: float = None) -> None:
         super().__init__(x, y, ASTEROID_SIZES[tier])
         self.tier = tier
+        self.damage_mult = damage_mult
+
         self.health = ASTEROID_HEALTHS[tier]
         self.angle = random.uniform(0, 360)
         self.spin = random.uniform(-ASTEROID_SPIN_RANGE, ASTEROID_SPIN_RANGE)
@@ -36,11 +38,11 @@ class Asteroid(CircleShape):
         self.attribute = attribute
 
 
-
         if sprite_pool:
             self.image = random.choice(sprite_pool)
         else:
             self.image = None
+
 
     def draw(self, screen):
         # skip drawing when completely off-screen
@@ -112,7 +114,7 @@ class Asteroid(CircleShape):
             log_event("asteroid_fragmented")
             for _ in range(2 ** tiers):
                 random_angle = random.uniform(-50, 50)
-                fragment = Asteroid(x, y, new_tier)
+                fragment = Asteroid(x, y, new_tier, damage_mult = self.damage_mult)
                 fragment.velocity = self.velocity.rotate(random_angle) * 1.2
                 fragment.apply_force(hit, strength)
                 new_spawns.append(fragment)
@@ -204,7 +206,12 @@ class Asteroid(CircleShape):
 
     # hit logic for asteroids
     def make_hit(self):
-        return Hit(kind = HitKind.CONTACT, damage = ASTEROID_CONTACT_DAMAGE[self.tier], force = 0, breakage = 0)
+        return Hit(
+            kind = HitKind.CONTACT,
+            damage = ASTEROID_CONTACT_DAMAGE[self.tier] * self.damage_mult,
+            force = 0,
+            breakage = 0,
+        )
 
     def register_hit(self, target, result):
         pass

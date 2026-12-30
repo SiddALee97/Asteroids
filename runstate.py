@@ -59,6 +59,10 @@ class RunState():
             return self.boss_queue.pop(0)
         return
 
+    def start_boss_encounter(self, boss_id: str):
+        # set default boss encounter for run details if player dies mid fight
+        self.boss_results[boss_id] = "failed"
+
     def record_boss_result(self, boss_id, result):
         # reads outcomes from specific bossfight outcome fuunction
         self.boss_results[boss_id] = result

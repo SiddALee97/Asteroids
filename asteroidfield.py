@@ -67,9 +67,15 @@ class AsteroidField(pygame.sprite.Sprite):
         self.mode_timer = 0.0
         self.encounter_pending = False
 
+        self.calm_wait_timer = None
+
     def enable_dynamic_modes(self) -> None:
         self.dynamic_enabled = True
         self.roll_next_mode()
+
+    def get_damage_mult(self):
+        # 25% damage increase per 0.1 intensity capped at 3x
+        return min(1.0 + (self.intesity - 1.0) * 2.5, 3.0)
 
     def consume_encounter(self) -> bool:
         if self.encounter_pending:
@@ -78,9 +84,8 @@ class AsteroidField(pygame.sprite.Sprite):
         return False
 
     def spawn(
-        self, tier: int, position: pygame.Vector2, velocity: pygame.Vector2
-    ) -> None:
-        asteroid = Asteroid(position.x, position.y, tier)
+        self, tier: int, position: pygame.Vector2, velocity: pygame.Vector2) -> None:
+        asteroid = Asteroid(position.x, position.y, tier, damage_mult = self.get_damage_mult())
         asteroid.velocity = velocity
 
     def set_mode(self, new_mode: SpawnMode) -> None:
@@ -111,10 +116,10 @@ class AsteroidField(pygame.sprite.Sprite):
 
         elif new_mode is SpawnMode.CALM:
             # Stop cycling Hold CALM and flag main.py to trigger an encounter
-            self.mode_timer = 0.0
             self.intesity += 0.1
             self.encounter_pending = True
-            self.mode_timer = random.uniform(6.0, 8.0)
+            self.mode_timer = random.uniform(4.0, 6.0)
+            self.calm_wait_timer = 15.0     # safety to stop soft lock
 
 
     def roll_next_mode(self):
@@ -161,8 +166,9 @@ class AsteroidField(pygame.sprite.Sprite):
         # Cycle through modes once enabled
         if self.dynamic_enabled:
             if self.mode is SpawnMode.CALM:
+                self.calm_wait_timer -= dt
                 # Only tick down the CALM breather timer once the arena is completely clear!
-                if asteroids is None or len(asteroids) == 0:
+                if asteroids is None or len(asteroids) == 0 or self.calm_wait_timer <= 0:
                     self.mode_timer -= dt
                     if self.mode_timer <= 0:
                         self.roll_next_mode()
@@ -200,7 +206,7 @@ class AsteroidField(pygame.sprite.Sprite):
             lane_jitter = random.uniform(-0.08, 0.08)
             t = max(0.05, min(0.95, self.belt_lane + lane_jitter))
             position = self.belt_edge[1](t)
-            speed = int(random.randint(150, 210) * self.speed_mult)
+            speed = int(random.randint(150, 250) * self.speed_mult)
             velocity = self.belt_edge[0].rotate(self.belt_angle) * speed
             tier = random.randint(0, max(0, ASTEROID_SPAWN_TIERS - 2))
             self.spawn(tier, position, velocity)
