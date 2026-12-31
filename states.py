@@ -14,6 +14,8 @@ class GameState(Enum):
     BOSS_CHOICE = auto()
     BOSS_PREP = auto()
     BOSS = auto()
+    DERELICT_CHOICE = auto()
+    DEFEND = auto()
 
 
 

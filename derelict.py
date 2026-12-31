@@ -3,6 +3,7 @@ import math
 import random
 from world import world
 from camera import camera
+from states import GameState
 from circleshape import CircleShape
 from interactable import InteractableMixin
 from constants import DERELICT_SHIP_RADIUS, DERELICT_LIFETIME
@@ -20,7 +21,7 @@ class DerelictShip(InteractableMixin, CircleShape):
         ])
         super().__init__(x, y, r)
 
-        
+
         self.lifetime = DERELICT_LIFETIME
         self.age = 0.0
         self.color = "green"
@@ -36,6 +37,9 @@ class DerelictShip(InteractableMixin, CircleShape):
         self.anim_frame = 0
         self.anim_timer = 0.0
         self.anim_fps = 10
+
+    def on_interact(self, player):
+        return GameState.DERELICT_CHOICE
 
     def update(self, dt):
         self.anim_timer += dt

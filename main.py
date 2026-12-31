@@ -489,6 +489,11 @@ def main():
     confirm = Button(center_x, center_y - 60, btn_width, btn_height, "Confirm", font, "darkgray", "cyan")
     confirm_buttons = [decline, confirm]
 
+    #---------------- derelict choice --------------
+    derelict_choice_confirm = Button(center_x, center_y + 10, btn_width, btn_height, "Assist", font, "darkgray", "cyan")
+    derelict_choice_refuse = Button(center_x, center_y + 80, btn_width, btn_height, "Abandon", font, "darkgrey", "cyan")
+    derelict_choice_buttons = [derelict_choice_confirm, derelict_choice_refuse]
+
     #---------------- boss choice ------------------
     boss_choice_confirm = Button(center_x, center_y + 10, btn_width, btn_height, "Leap of Faith", font, "darkgray", "cyan")
     boss_choice_refuse = Button(center_x, center_y + 80, btn_width, btn_height, "Play it Safe", font, "darkgrey", "cyan")
@@ -641,6 +646,16 @@ def main():
                             sequence.notify(bought)
                     else:
                         sequence.advance()
+
+                elif game_state is GameState.DERELICT_CHOICE and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if derelict_choice_confirm.is_clicked(event):
+                        for ship in derelictships:
+                            ship.kill()
+                        print ("assist confirm")
+                        game_state = GameState.PLAYING
+                    elif derelict_choice_refuse.is_clicked(event):
+                        game_state = GameState.PLAYING
+
 
                 elif game_state is GameState.BOSS_CHOICE and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if boss_choice_confirm.is_clicked(event):
@@ -873,6 +888,18 @@ def main():
                         harry_panel.close_panel()
                         barry_panel.close_panel()
                     
+
+            #---------------------------- Derelict Choice --------------------------
+            elif game_state is GameState.DERELICT_CHOICE:
+                dim.fill((0, 0, 0, int(120)))
+                screen.blit(dim, (0, 0))
+                # no update so world freezes
+                derelict_choice_text = font.render("A STRANGER IS STRANDED", True, "yellow")
+                text_rect = derelict_choice_text.get_rect(center = (SCREEN_WIDTH // 2, center_y - 200))
+                screen.blit(derelict_choice_text, text_rect)
+
+                for button in derelict_choice_buttons:
+                    button.draw(screen)
 
             #---------------------------- BOSS CHOICE -------------------------------
             elif game_state == GameState.BOSS_CHOICE:
