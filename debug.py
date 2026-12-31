@@ -9,6 +9,7 @@ import random
 from pickups import Pickup
 from states import GameState
 from portal import Portal
+from derelict import DerelictShip
 from asteroidfield import AsteroidField, SpawnMode
 
 # Master switch: change to False to disable debug feature
@@ -105,6 +106,9 @@ class Debug:
 
         elif k == pygame.K_EQUALS:
             asteroidfield.enable_dynamic_modes()
+
+        elif k == pygame.K_o:
+            DerelictShip()
 
 
         # ------------- DEBUG HUD -------------

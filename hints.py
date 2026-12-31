@@ -34,7 +34,7 @@ HINTS = {
 }
 
 HINT_TRIGGERS = {
-    "bought:ABILITY": ["dash"],
+    "bought:DASH": ["dash"],
     "bought:LASER": ["laser"],
     "dash_preview": ["grav_dash"],
     "first_pickup": ["panels"],

@@ -57,6 +57,6 @@ class Portal(InteractableMixin, CircleShape):
 
         screen.blit(portal_scaled, portal_rect)
 
-    def on_interact(self, game):
+    def on_interact(self, player):
         print("confirmed interact")
         return GameState.BOSS_CHOICE

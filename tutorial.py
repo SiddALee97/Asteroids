@@ -25,7 +25,7 @@ STEPS = {
     ],
     "first_dash": [
         Beat("harry", "HARRY: DAMN B! Yo give me some warning before you move like that.", key = "first_dash"),
-        Beat("barry", "BARRY: Sorry. I think I figured out what 'ABILITY' this ship has though...", key = "first_dash"),
+        Beat("barry", "BARRY: Sorry. I think I figured out what 'DASH' means...", key = "first_dash"),
     ],
     "first_grav_preview": [
         Beat("barry", "BARRY: Harry do you see that.", zoom = 1.5, key = "first_grav_preview"),
@@ -35,7 +35,7 @@ STEPS = {
     "first_scrap": [
         Beat("barry", "BARRY: Scrap ore. I believe we could use those materials to upgrade the ship.", zoom = 1.5, key = "first_scrap"),
         Beat("harry", "HARRY: Oh Hell Yea! Give it a try B!", zoom = 1.5, key = "first_scrap"),
-        Beat("barry", "BARRY: I guess I'll start with whatever 'ABILITY' is.", zoom = 1.5, wait_for = "ABILITY", hint = "dash", key = "first_scrap"),       
+        Beat("barry", "BARRY: I guess I'll start with whatever 'DASH' is.", zoom = 1.5, wait_for = "DASH", hint = "dash", key = "first_scrap"),       
     ],
     "first_salvage": [
         Beat("barry", "BARRY: Looks like some of the salvage from that cargo drone was collected by the ship.", zoom = 1.5, key = "first_salvage"),

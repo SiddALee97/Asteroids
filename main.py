@@ -41,6 +41,7 @@ from upgrades import Upgrade
 from score import ScoreKeeper, InitialsPrompt, ScoreRowButton, RunDetailCard
 from cluster import Cluster
 from portal import Portal
+from derelict import DerelictShip
 from spaceworm import SpaceWorm, BossWorm, AllyWorm, WormBossFight
 
 #---------- UI --------------
@@ -152,6 +153,7 @@ def main():
     
     interactables = pygame.sprite.Group()
     portals = pygame.sprite.Group()
+    derelictships = pygame.sprite.Group()
     clusters = pygame.sprite.Group()
     pickups = pygame.sprite.Group()
     shockwaves = pygame.sprite.Group()
@@ -164,6 +166,7 @@ def main():
 
     # specifying containers the class belongs to which adds any new objects too the assigned groups
 
+    DerelictShip.containers = (derelictships, drawable, updatable, interactables)
     Portal.containers = (portals, interactables, updatable, drawable)
     Cluster.containers = (clusters, updatable, drawable)
     Pickup.containers = (pickups, drawable, updatable)
@@ -191,7 +194,7 @@ def main():
         return [sheet.subsurface(pygame.Rect(i * size, 0, size, size)) for i in range(count)]
 
     def clear_map():
-        nonlocal initials_prompt
+        nonlocal initials_prompt, portal_timer
         for group in (
             updatable, drawable, interactables, cargo_drones, upgrades,
             asteroids, shots, shockwaves, clusters, pickups, portals
@@ -207,6 +210,7 @@ def main():
         hints.reset()
         pending.clear()
         initials_prompt = None
+        portal_timer = 0.0
 
         if boss_fight_manager is not None:
             boss_fight_manager.end()
@@ -416,7 +420,9 @@ def main():
 
     #----------- portal animation sheet --------------
     Portal.anim_frames = slice_sheet("assets/sprites/portal_sheet.png", 7,  128)
-    
+
+    #------------ Derelict ship animation sheet ---------
+    DerelictShip.anim_frames = None
 
     #-------------- shots -----------------
     Shot.sprites = {
@@ -518,7 +524,7 @@ def main():
                     player.try_dash()
                 if game_state in (GameState.PLAYING, GameState.BOSS) and not player.input_locked and event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     player.press_mod()
-                    if player.levels["ABILITY"] > 0:
+                    if player.levels["DASH"] > 0:
                         event_triggered("dash_preview")
 
                 if game_state in (GameState.PLAYING, GameState.BOSS) and event.type == pygame.MOUSEBUTTONDOWN:
@@ -1048,11 +1054,11 @@ def main():
                     if (
                         portal_timer >= PORTAL_MIN_SPAWN_TIME
                         and player.levels["LASER"] > 0
-                        and player.levels["ABILITY"] > 0
+                        and player.levels["DASH"] > 0
                         and run_state.has_next_boss()
                     ):
                         event_triggered("portal_spawned")
-                        Portal(random.uniform(150, world.width - 150), random.uniform(150, world.height - 150))
+                        portal = Portal(random.uniform(150, world.width - 150), random.uniform(150, world.height - 150))
                         field.enable_dynamic_modes()  # Hands control over to dynamic phases
 
                 if field.dynamic_enabled and len(portals) == 0 and len(interactables) == 0:

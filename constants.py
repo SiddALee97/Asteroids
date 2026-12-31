@@ -206,3 +206,7 @@ WORMRAGE_MULT = 2.0                            # velocity mult for bossworm
 ALLY_SPEED = 700
 ALLY_TELE_DELAY = 1.75
 BOSS_WORM_SPEED = 700
+
+#----------------------- DERELICT SHIPS -----------------------#
+DERELICT_SHIP_RADIUS = 64
+DERELICT_LIFETIME = 15.0

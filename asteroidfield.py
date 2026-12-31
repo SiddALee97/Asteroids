@@ -154,7 +154,7 @@ class AsteroidField(pygame.sprite.Sprite):
             return
 
         
-        if player and player.levels["ABILITY"] > 0 and player.levels["LASER"] > 0:
+        if player and player.levels["DASH"] > 0 and player.levels["LASER"] > 0:
             self.spawn_rate_timer += dt
         if self.spawn_rate_timer > ASTEROID_SPAWN_SCALE_TIMER:
             self.spawn_rate_timer = 0

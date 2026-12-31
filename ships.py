@@ -19,6 +19,6 @@ HARRY_SLOTS = (
 BARRY_SLOTS = (
     Slot("SPEED", "SPEED", costs=(5, 8, 13, 20)),
     Slot("MAX_HULL", "HULL", costs=(8, 14, 22)),
-    Slot("ABILITY", "ABILITY", costs=(1, 14, 22)),
+    Slot("DASH", "DASH", costs=(1, 14, 22)),
     Slot("REPAIR", "REPAIR", kind="mode"),
 )
